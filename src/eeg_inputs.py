@@ -9,7 +9,9 @@ from pathlib import Path
 
 import mne
 import numpy as np
+import torch
 
+from src.data.dataset import SleepEDFDataset
 from src.data.preprocess import (
     BANDPASS,
     EPOCH_SEC,
@@ -25,6 +27,8 @@ SPLITS_FILE_NAME = "splits.json"
 META_FILE_NAME = "meta.json"
 SUBJECT_ID_START = 3
 SUBJECT_ID_END = 5
+# every config drops the same edge epochs so that they all predict the same targets
+EDGE_MARGIN = 2
 
 
 def load_multichannel_recording(
@@ -100,6 +104,66 @@ def preprocess_all_nights(raw_dir: Path, out_dir: Path) -> dict:
         }
         print(f"{recording_name}: {epochs.shape} epochs x channels x samples")
     return recordings
+
+
+class ContextWindowDataset(SleepEDFDataset):
+    """epochs joined with their neighbours in time and labelled with the centre stage"""
+
+    def __init__(self, data_dir: Path, split: str, channels: list[str], context: int):
+        # the parent init is skipped because it joins all nights and loses their edges
+        data_dir = Path(data_dir)
+        if context < 1 or context % 2 == 0:
+            raise ValueError(f"Context must be an odd number, got {context}")
+        half_width = context // 2
+        if half_width > EDGE_MARGIN:
+            raise ValueError(
+                f"Context {context} is too wide for edge margin {EDGE_MARGIN}"
+            )
+
+        channel_indices = []
+        for channel in channels:
+            if channel not in ALL_CHANNELS:
+                raise ValueError(f"Unknown channel {channel}, use {ALL_CHANNELS}")
+            channel_indices.append(ALL_CHANNELS.index(channel))
+
+        splits_path = data_dir / SPLITS_FILE_NAME
+        try:
+            recordings = json.loads(splits_path.read_text())[split]
+        except (OSError, KeyError, json.JSONDecodeError) as error:
+            raise RuntimeError(
+                f"Could not read split {split} from {splits_path}"
+            ) from error
+
+        self.nights = []
+        self.night_ids = []
+        self.epoch_ids = []
+        target_labels = []
+        for night_id, recording_name in enumerate(recordings):
+            night_path = data_dir / f"{recording_name}.npz"
+            try:
+                night = np.load(night_path)
+                epochs = night["x"][:, channel_indices, :]
+                stage_labels = night["y"]
+            except (OSError, KeyError) as error:
+                raise RuntimeError(f"Could not read {night_path}") from error
+            self.nights.append(torch.from_numpy(epochs))
+
+            for epoch_id in range(EDGE_MARGIN, len(stage_labels) - EDGE_MARGIN):
+                self.night_ids.append(night_id)
+                self.epoch_ids.append(epoch_id)
+                target_labels.append(stage_labels[epoch_id])
+
+        self.half_width = half_width
+        self.recordings = recordings
+        self.y = torch.tensor(target_labels, dtype=torch.int64)
+
+    def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
+        """return one window of shape (n_channels, 3000 x context) and its centre stage"""
+        night = self.nights[self.night_ids[index]]
+        centre = self.epoch_ids[index]
+        window = night[centre - self.half_width : centre + self.half_width + 1]
+        joined_window = torch.cat(list(window), dim=1)
+        return joined_window, self.y[index]
 
 
 def main() -> None:

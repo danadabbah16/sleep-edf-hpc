@@ -6,8 +6,13 @@ import numpy as np
 import pytest
 
 from src import eeg_inputs
-from src.data.preprocess import EPOCH_LEN
-from src.eeg_inputs import check_matches_baseline, load_multichannel_recording
+from src.data.preprocess import EPOCH_LEN, STAGE_NAMES
+from src.eeg_inputs import (
+    EDGE_MARGIN,
+    ContextWindowDataset,
+    check_matches_baseline,
+    load_multichannel_recording,
+)
 
 N_FAKE_EPOCHS = 4
 FAKE_LABELS = np.array([0, 2, 3, 4])
@@ -97,3 +102,80 @@ def test_check_matches_baseline_rejects_missing_night(tmp_path):
     meta_path = write_baseline_meta(tmp_path, {"SC4001": 10, "SC4002": 12})
     with pytest.raises(ValueError):
         check_matches_baseline({"SC4001": {"n_epochs": 10}}, meta_path)
+
+
+# each fake epoch is filled with its night number times 100 plus its epoch number
+NIGHT_VALUE_STEP = 100
+FAKE_NIGHT_LENGTHS = {"SC4001": 8, "SC4002": 6}
+
+
+def write_fake_nights(tmp_path):
+    """write small multi-channel nights and a split file and return the folder"""
+    for night_id, (recording_name, n_epochs) in enumerate(FAKE_NIGHT_LENGTHS.items()):
+        epochs = np.zeros((n_epochs, len(FAKE_CHANNEL_VALUES), EPOCH_LEN), np.float32)
+        for epoch_id in range(n_epochs):
+            epochs[epoch_id] = night_id * NIGHT_VALUE_STEP + epoch_id
+        stage_labels = np.arange(n_epochs) % 5
+        np.savez(tmp_path / f"{recording_name}.npz", x=epochs, y=stage_labels)
+    splits = {"train": list(FAKE_NIGHT_LENGTHS)}
+    (tmp_path / "splits.json").write_text(json.dumps(splits))
+    return tmp_path
+
+
+def test_context_window_shape(tmp_path):
+    data_dir = write_fake_nights(tmp_path)
+    dataset = ContextWindowDataset(
+        data_dir, "train", ["EEG Fpz-Cz", "EOG horizontal"], 3
+    )
+    window, _ = dataset[0]
+    assert window.shape == (2, 3 * EPOCH_LEN)
+
+
+def test_edges_are_dropped_in_every_night(tmp_path):
+    data_dir = write_fake_nights(tmp_path)
+    dataset = ContextWindowDataset(data_dir, "train", ["EEG Fpz-Cz"], 1)
+    expected_length = 0
+    for n_epochs in FAKE_NIGHT_LENGTHS.values():
+        expected_length += n_epochs - 2 * EDGE_MARGIN
+    assert len(dataset) == expected_length
+
+
+def test_window_holds_neighbours_in_time_order(tmp_path):
+    data_dir = write_fake_nights(tmp_path)
+    dataset = ContextWindowDataset(data_dir, "train", ["EEG Fpz-Cz"], 5)
+    window, label = dataset[0]
+    first_samples = window[0, ::EPOCH_LEN].tolist()
+    assert first_samples == [0.0, 1.0, 2.0, 3.0, 4.0]
+    assert label == EDGE_MARGIN % 5
+
+
+def test_windows_never_cross_into_another_night(tmp_path):
+    data_dir = write_fake_nights(tmp_path)
+    dataset = ContextWindowDataset(data_dir, "train", ["EEG Fpz-Cz"], 5)
+    for index in range(len(dataset)):
+        window, _ = dataset[index]
+        night_numbers = window[0, ::EPOCH_LEN] // NIGHT_VALUE_STEP
+        assert night_numbers.min() == night_numbers.max()
+
+
+def test_all_contexts_share_the_same_targets(tmp_path):
+    data_dir = write_fake_nights(tmp_path)
+    no_context = ContextWindowDataset(data_dir, "train", ["EEG Fpz-Cz"], 1)
+    wide_context = ContextWindowDataset(data_dir, "train", ["EEG Fpz-Cz"], 5)
+    assert no_context.y.tolist() == wide_context.y.tolist()
+
+
+def test_class_weights_come_from_the_targets(tmp_path):
+    data_dir = write_fake_nights(tmp_path)
+    dataset = ContextWindowDataset(data_dir, "train", ["EEG Fpz-Cz"], 3)
+    assert dataset.class_weights().shape == (len(STAGE_NAMES),)
+
+
+def test_rejects_bad_context_or_channel(tmp_path):
+    data_dir = write_fake_nights(tmp_path)
+    with pytest.raises(ValueError):
+        ContextWindowDataset(data_dir, "train", ["EEG Fpz-Cz"], 2)
+    with pytest.raises(ValueError):
+        ContextWindowDataset(data_dir, "train", ["EEG Fpz-Cz"], 2 * EDGE_MARGIN + 3)
+    with pytest.raises(ValueError):
+        ContextWindowDataset(data_dir, "train", ["EMG submental"], 1)

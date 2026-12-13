@@ -1,4 +1,4 @@
-"""Sanity checks on the Sleep-EDF data pipeline for docs/eeg_review.md."""
+"""sanity checks on the Sleep-EDF data pipeline"""
 
 import argparse
 import csv
@@ -16,20 +16,20 @@ from src.data.preprocess import EPOCH_SEC, STAGE_MAP, STAGE_NAMES, find_pairs
 
 SPLIT_NAMES = ["train", "val", "test"]
 N3_INDEX = STAGE_NAMES.index("N3")
-# Label times are stored as floats, so allow a tiny rounding error.
+# label times are stored as floats and can be off by a tiny rounding error
 GRID_TOLERANCE_S = 0.01
-# Sleep-cassette names are SC4ssN..., where ss is the subject and N the night.
+# sleep cassette names look like SC4ssN where ss is the subject and N the night
 SLEEP_CASSETTE_PREFIX = "SC4"
 SUBJECT_ID_LENGTH = 2
 SHARE_DECIMALS = 4
-# EDF headers store the start as "dd.mm.yyhh.mm.ss" in bytes 168 to 183.
+# EDF headers store the start date and time in bytes 168 to 183
 EDF_START_BYTE = 168
 EDF_START_END_BYTE = 184
 EDF_START_FORMAT = "%d.%m.%y%H.%M.%S"
 
 
 def get_subject_id(recording_name: str) -> str:
-    """Return the two-digit subject ID from a recording name like SC4012."""
+    """return the two-digit subject ID from a recording name like SC4012"""
     subject_start = len(SLEEP_CASSETTE_PREFIX)
     subject_end = subject_start + SUBJECT_ID_LENGTH
     if not recording_name.startswith(SLEEP_CASSETTE_PREFIX):
@@ -40,7 +40,7 @@ def get_subject_id(recording_name: str) -> str:
 
 
 def load_json(json_path: Path) -> dict:
-    """Return the contents of a JSON file."""
+    """return the contents of a JSON file"""
     try:
         with open(json_path) as json_file:
             return json.load(json_file)
@@ -49,7 +49,7 @@ def load_json(json_path: Path) -> dict:
 
 
 def write_csv(output_path: Path, header: list[str], rows: list[list]) -> None:
-    """Write rows to a CSV file with a header line."""
+    """write rows to a CSV file with a header line"""
     try:
         with open(output_path, "w", newline="") as csv_file:
             writer = csv.writer(csv_file)
@@ -61,8 +61,8 @@ def write_csv(output_path: Path, header: list[str], rows: list[list]) -> None:
 
 
 def read_edf_start(edf_path: Path) -> datetime:
-    """Return the start date and time written in an EDF file header."""
-    # MNE drops the start time when reading hypnogram files, so read the header bytes.
+    """return the start date and time written in an EDF file header"""
+    # read the header bytes because MNE drops the start time of hypnogram files
     try:
         with open(edf_path, "rb") as edf_file:
             header = edf_file.read(EDF_START_END_BYTE)
@@ -79,7 +79,7 @@ def read_edf_start(edf_path: Path) -> datetime:
 
 
 def read_hypnogram(hypnogram_path: Path) -> mne.Annotations:
-    """Return the expert sleep-stage annotations of one night."""
+    """return the expert sleep stage annotations of one night"""
     try:
         return mne.read_annotations(hypnogram_path)
     except Exception as error:
@@ -89,13 +89,13 @@ def read_hypnogram(hypnogram_path: Path) -> mne.Annotations:
 
 
 def compute_start_offset_s(psg_start: datetime, hypnogram_start: datetime) -> float:
-    """Return how many seconds the hypnogram starts after the PSG."""
+    """return how many seconds the hypnogram starts after the PSG"""
     offset = hypnogram_start - psg_start
     return offset.total_seconds()
 
 
 def count_off_grid_times(times_s: np.ndarray) -> int:
-    """Return how many times are not a whole number of 30 s epochs."""
+    """return how many times are not a whole number of 30 s epochs"""
     times_in_epochs = times_s / EPOCH_SEC
     distance_s = np.abs(times_in_epochs - np.round(times_in_epochs)) * EPOCH_SEC
     return int(np.sum(distance_s > GRID_TOLERANCE_S))
@@ -104,8 +104,8 @@ def count_off_grid_times(times_s: np.ndarray) -> int:
 def check_label_alignment(
     psg_start: datetime, hypnogram_start: datetime, annotations: mne.Annotations
 ) -> dict:
-    """Return the start offset and the number of off-grid stage labels for one night."""
-    # Only stage labels become training labels, so only they must sit on the 30 s grid.
+    """return the start offset and the number of off-grid stage labels for one night"""
+    # only stage labels have to sit on the 30 s grid because they become the training labels
     stage_onsets_s = []
     stage_durations_s = []
     for annotation in annotations:
@@ -121,14 +121,14 @@ def check_label_alignment(
 
 
 def has_alignment_problem(alignment: dict) -> bool:
-    """Return True if the labels of a night are shifted or off the 30 s grid."""
+    """return True if the labels of a night are shifted or off the 30 s grid"""
     if alignment["start_offset_s"] != 0:
         return True
     return alignment["off_grid_onsets"] > 0 or alignment["off_grid_durations"] > 0
 
 
 def count_annotation_epochs(annotations: mne.Annotations) -> dict[str, int]:
-    """Return the number of 30 s epochs per original R&K annotation label."""
+    """return the number of 30 s epochs per original R&K annotation label"""
     epoch_counts = {}
     for annotation in annotations:
         description = annotation["description"]
@@ -138,7 +138,7 @@ def count_annotation_epochs(annotations: mne.Annotations) -> dict[str, int]:
 
 
 def find_shared_subjects(splits: dict[str, list[str]]) -> list[str]:
-    """Return subject IDs that appear in more than one split."""
+    """return subject IDs that appear in more than one split"""
     split_of_subject = {}
     shared_subjects = []
     for split_name, recording_names in splits.items():
@@ -155,7 +155,7 @@ def find_shared_subjects(splits: dict[str, list[str]]) -> list[str]:
 def count_stages_per_split(
     meta: dict, splits: dict[str, list[str]]
 ) -> dict[str, np.ndarray]:
-    """Return epoch counts per sleep stage for each split, using meta.json."""
+    """return epoch counts per sleep stage for each split using meta.json"""
     counts_per_split = {}
     for split_name in SPLIT_NAMES:
         if split_name not in splits:
@@ -170,7 +170,7 @@ def count_stages_per_split(
 
 
 def load_subject_ages(subjects_xls_path: Path) -> dict[str, int]:
-    """Return the age of each subject from PhysioNet's SC-subjects.xls."""
+    """return the age of each subject from the PhysioNet SC-subjects.xls table"""
     try:
         sheet = xlrd.open_workbook(subjects_xls_path).sheet_by_index(0)
     except Exception as error:
@@ -184,18 +184,18 @@ def load_subject_ages(subjects_xls_path: Path) -> dict[str, int]:
     subject_column = header.index("subject")
     age_column = header.index("age")
 
-    # The sheet has one row per night, so each subject appears once or twice.
+    # the sheet has one row per night and each subject has one or two nights
     ages = {}
     for row_index in range(1, sheet.nrows):
         row = sheet.row_values(row_index)
-        # Excel stores numbers as floats, e.g. 1.0 for subject "01".
+        # Excel stores numbers as floats like 1.0 for subject 01
         subject_id = str(int(row[subject_column])).zfill(SUBJECT_ID_LENGTH)
         ages[subject_id] = int(row[age_column])
     return ages
 
 
 def compute_n3_share_per_subject(meta: dict) -> dict[str, float]:
-    """Return each subject's fraction of N3 epochs, pooled over their nights."""
+    """return the fraction of N3 epochs for each subject pooled over their nights"""
     n3_epochs = {}
     total_epochs = {}
     for recording_name in meta["recordings"]:
@@ -215,7 +215,7 @@ def compute_n3_share_per_subject(meta: dict) -> dict[str, float]:
 
 
 def find_split_of_subjects(splits: dict[str, list[str]]) -> dict[str, str]:
-    """Return the split name of every subject."""
+    """return the split name of every subject"""
     split_of_subject = {}
     for split_name, recording_names in splits.items():
         for recording_name in recording_names:
@@ -226,7 +226,7 @@ def find_split_of_subjects(splits: dict[str, list[str]]) -> dict[str, str]:
 def summarise_ages_per_split(
     splits: dict[str, list[str]], ages: dict[str, int]
 ) -> list[list]:
-    """Return one row per split: name, subject count, mean, median, min, max age."""
+    """return one row per split with the subject count and age statistics"""
     split_of_subject = find_split_of_subjects(splits)
     rows = []
     for split_name in SPLIT_NAMES:
@@ -255,7 +255,7 @@ def summarise_ages_per_split(
 
 
 def run_alignment_checks(raw_dir: Path, out_dir: Path) -> None:
-    """Check label timing and count original labels for every night."""
+    """check label timing and count original labels for every night"""
     recording_pairs = find_pairs(raw_dir)
     print(f"Checking label alignment in {len(recording_pairs)} nights")
 
@@ -304,7 +304,7 @@ def run_alignment_checks(raw_dir: Path, out_dir: Path) -> None:
 
 
 def run_split_checks(processed_dir: Path, out_dir: Path) -> None:
-    """Check the subject split and recount stages per split."""
+    """check the subject split and recount stages per split"""
     meta = load_json(processed_dir / "meta.json")
     splits = load_json(processed_dir / "splits.json")
 
@@ -335,7 +335,7 @@ def run_split_checks(processed_dir: Path, out_dir: Path) -> None:
 
 
 def run_age_checks(processed_dir: Path, subjects_xls_path: Path, out_dir: Path) -> None:
-    """Compare ages between splits and relate age to the amount of N3."""
+    """compare ages between splits and relate age to the amount of N3"""
     meta = load_json(processed_dir / "meta.json")
     splits = load_json(processed_dir / "splits.json")
     ages = load_subject_ages(subjects_xls_path)
@@ -370,7 +370,7 @@ def run_age_checks(processed_dir: Path, subjects_xls_path: Path, out_dir: Path) 
         out_dir / "age_vs_n3.csv", ["subject", "split", "age", "n3_share"], subject_rows
     )
 
-    # Spearman uses ranks, so it does not assume N3 falls linearly with age.
+    # Spearman uses ranks and does not assume N3 drops in a straight line with age
     correlation = spearmanr(subject_ages, subject_n3_shares)
     rho = round(float(correlation.statistic), 2)
     p_value = float(correlation.pvalue)
@@ -379,7 +379,7 @@ def run_age_checks(processed_dir: Path, subjects_xls_path: Path, out_dir: Path) 
 
 
 def main() -> None:
-    """Run all review checks and save the results as CSV files."""
+    """run all review checks and save the results as CSV files"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--raw",

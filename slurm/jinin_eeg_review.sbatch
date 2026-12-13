@@ -6,8 +6,8 @@
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=2G
 
-# Only EDF headers and labels are read, so 1 CPU and 2 GB are enough.
-# Slurm needs the output folder to exist: mkdir -p results/jinin/review
+# 1 CPU and 2 GB are enough because the job only reads EDF headers and labels
+# slurm needs the results/jinin/review folder to exist before the job starts
 
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"

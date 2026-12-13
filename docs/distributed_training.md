@@ -100,11 +100,12 @@ requirement, or SSH-key setup; get those from the course/team cluster
 instructions or administrator. The local branch must also be made available
 in the cluster checkout before submitting jobs.
 
-The CPU Slurm templates use the project's `.venv`; confirm that it exists on
-the cluster and contains the required packages. The `pytorch/2.8.0` module is
-for GPU nodes and should not be used as the CPU environment. The verified node
-inventory and partition settings are listed above. Check resources and module
-details before submitting:
+The CPU Slurm templates load `PyTorch/2.1.2-foss-2023a` and
+`scikit-learn/1.3.1-gfbf-2023a`; imports and Gloo availability were verified
+on the cluster login shell. The `pytorch/2.8.0` module is for GPU nodes and
+should not be used as the CPU environment. The verified node inventory and
+partition settings are listed above. Check resources and module details before
+submitting:
 
 ```bash
 sinfo -N -o "%N %P %c %m %G %t"

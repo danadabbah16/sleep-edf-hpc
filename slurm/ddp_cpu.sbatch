@@ -11,6 +11,10 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 
+module purge
+module load PyTorch/2.1.2-foss-2023a
+module load scikit-learn/1.3.1-gfbf-2023a
+
 DATA_DIR=${DATA_DIR:-data/processed}
 EPOCHS=${EPOCHS:-10}
 BATCH_SIZE=${BATCH_SIZE:-64}
@@ -28,7 +32,6 @@ if (( WORKERS < 1 || WORKERS > 4 )); then
     exit 2
 fi
 
-source .venv/bin/activate
 export PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1
 export MASTER_ADDR

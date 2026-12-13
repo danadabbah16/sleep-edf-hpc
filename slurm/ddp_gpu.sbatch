@@ -23,17 +23,26 @@ LR=${LR:-0.001}
 SEED=${SEED:-42}
 RUN=${RUN:-ddp_gpu_${SLURM_JOB_ID}}
 SCALE_LR=${SCALE_LR:-0}
+RESULTS=${RESULTS:-results/results.csv}
+BASELINE_TRAIN_TIME=${BASELINE_TRAIN_TIME:-495.44}
+GPUS=${GPUS:-2}
+
+if (( GPUS < 1 || GPUS > 2 )); then
+    echo "GPUS must be 1 or 2 on haskell" >&2
+    exit 2
+fi
 
 export PYTHONUNBUFFERED=1
 export NCCL_P2P_DISABLE=1
 
 ARGS=(--data "$DATA_DIR" --epochs "$EPOCHS" --batch-size "$BATCH_SIZE"
       --lr "$LR" --threads 1 --seed "$SEED" --run-name "$RUN"
+      --results "$RESULTS" --baseline-train-time "$BASELINE_TRAIN_TIME"
       --device cuda --backend nccl)
 if [[ "$SCALE_LR" == "1" ]]; then
     ARGS+=(--scale-lr)
 fi
 
-echo "DDP GPU job $SLURM_JOB_ID on $SLURM_NODELIST: 2 GPUs, global batch=$BATCH_SIZE"
-srun torch-exec torchrun --standalone --nproc_per_node=2 \
+echo "DDP GPU job $SLURM_JOB_ID on $SLURM_NODELIST: $GPUS GPU(s), global batch=$BATCH_SIZE"
+srun torch-exec torchrun --standalone --nproc_per_node="$GPUS" \
     -m src.train_ddp "${ARGS[@]}"

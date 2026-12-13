@@ -4,7 +4,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=4
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=12G
+#SBATCH --mem=32G
 #SBATCH --time=02:00:00
 #SBATCH --output=results/logs/%x_%j.out
 
@@ -19,6 +19,8 @@ SEED=${SEED:-42}
 RUN=${RUN:-ddp_cpu_${SLURM_JOB_ID}}
 WORKERS=${WORKERS:-1}
 SCALE_LR=${SCALE_LR:-0}
+RESULTS=${RESULTS:-results/results.csv}
+BASELINE_TRAIN_TIME=${BASELINE_TRAIN_TIME:-495.44}
 MASTER_PORT=${MASTER_PORT:-29500}
 
 if (( WORKERS < 1 || WORKERS > 4 )); then
@@ -35,6 +37,7 @@ export MASTER_PORT
 
 ARGS=(--data "$DATA_DIR" --epochs "$EPOCHS" --batch-size "$BATCH_SIZE"
       --lr "$LR" --threads 1 --seed "$SEED" --run-name "$RUN"
+      --results "$RESULTS" --baseline-train-time "$BASELINE_TRAIN_TIME"
       --backend gloo --master-port "$MASTER_PORT")
 if [[ "$SCALE_LR" == "1" ]]; then
     ARGS+=(--scale-lr)

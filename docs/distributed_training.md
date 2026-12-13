@@ -133,13 +133,16 @@ WORKERS=4 RUN=ddp_cpu_2node_w4_r1 sbatch slurm/ddp_cpu_2node.sbatch
 Submit at least two or three repetitions per configuration to estimate timing
 variation. Confirm that the runs use the canonical 153-recording Dataset A and
 the same train/validation/test splits as the 1-worker reference. The CPU
-templates request 12 GB of memory; adjust only after checking cluster policy
-and actual per-task memory requirements.
+templates request 32 GB per node for up to four workers on one node and 16 GB
+per node for two-node runs. Every rank loads its own dataset copy; check
+`MaxRSS` after the smoke/full-size runs and adjust the request if needed.
 
-The GPU template uses two GPUs on `haskell`, loads the cluster's
-`pytorch/2.8.0` module, and launches two DDP workers with `torchrun`. The module
-sets `PYTORCH_GPU_SIF` and provides `torch-exec`; the script also sets the
-documented `NCCL_P2P_DISABLE=1` workaround. GPU training still needs a short
+The GPU template uses `haskell`, loads the cluster's `pytorch/2.8.0` module,
+and supports one- or two-GPU runs with `torchrun` (`GPUS=1` or `GPUS=2`). The
+module sets `PYTORCH_GPU_SIF` and provides `torch-exec`; the script also sets
+the documented `NCCL_P2P_DISABLE=1` workaround. For GPU speedup, first run a
+one-GPU baseline and use its recorded training time as
+`BASELINE_TRAIN_TIME` for the two-GPU run. GPU training still needs a short
 smoke test to verify container imports, Slurm GPU binding, and DDP startup
 before a full 10-epoch run.
 

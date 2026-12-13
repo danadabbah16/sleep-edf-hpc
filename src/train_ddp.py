@@ -291,6 +291,8 @@ def main():
         if train_sampler is not None:
             train_sampler.set_epoch(epoch)
         model.train()
+        if dist.is_initialized():
+            dist.barrier()
         synchronize(device)
         t0 = time.perf_counter()
         total_loss = 0.0
@@ -304,11 +306,10 @@ def main():
             total_loss += loss.item() * len(y)
 
         synchronize(device)
-        epoch_time = time.perf_counter() - t0
-        epoch_times.append(epoch_time)
-
         if dist.is_initialized():
             dist.barrier()
+        epoch_time = time.perf_counter() - t0
+        epoch_times.append(epoch_time)
 
         if rank == 0:
             val = evaluate(model.module if dist.is_initialized() else model, val_loader, device)

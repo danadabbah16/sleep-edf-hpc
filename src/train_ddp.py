@@ -118,8 +118,8 @@ def synchronize(device):
         torch.cuda.synchronize(device)
 
 
-def benchmark_communication(model, batch, loss_fn, device):
-    """Estimate all-reduce cost by comparing normal backward with DDP no_sync."""
+def benchmark_communication(model, batch, loss_fn, device, iterations=10):
+    """Estimate gradient-sync cost from repeated synchronized and unsynchronized backwards."""
     if not dist.is_initialized() or dist.get_world_size() == 1:
         return 0.0, 0.0
 
@@ -128,23 +128,38 @@ def benchmark_communication(model, batch, loss_fn, device):
     model.train()
     buffers = {name: value.detach().clone() for name, value in model.module.named_buffers()}
 
-    try:
+    def backward(sync_gradients):
         model.module.zero_grad(set_to_none=True)
-        synchronize(device)
-        t0 = time.perf_counter()
-        with model.no_sync():
+        if sync_gradients:
             loss = loss_fn(model(x), y)
             loss.backward()
-        synchronize(device)
-        no_sync_s = time.perf_counter() - t0
+        else:
+            with model.no_sync():
+                loss = loss_fn(model(x), y)
+                loss.backward()
 
-        model.module.zero_grad(set_to_none=True)
+    def elapsed_for(sync_gradients):
+        dist.barrier()
         synchronize(device)
         t0 = time.perf_counter()
-        loss = loss_fn(model(x), y)
-        loss.backward()
+        for _ in range(iterations):
+            backward(sync_gradients)
         synchronize(device)
-        sync_s = time.perf_counter() - t0
+        elapsed = time.perf_counter() - t0
+        dist.barrier()
+        return elapsed / iterations
+
+    try:
+        for _ in range(2):
+            backward(False)
+            backward(True)
+        no_sync_s = elapsed_for(False)
+        sync_s = elapsed_for(True)
+
+        timing_device = device if device.type == "cuda" and dist.get_backend() == "nccl" else "cpu"
+        timings = torch.tensor([no_sync_s, sync_s], dtype=torch.float64, device=timing_device)
+        dist.all_reduce(timings, op=dist.ReduceOp.MAX)
+        no_sync_s, sync_s = timings.tolist()
     finally:
         model.module.zero_grad(set_to_none=True)
         with torch.no_grad():

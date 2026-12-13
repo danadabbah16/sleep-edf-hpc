@@ -81,15 +81,17 @@ communication estimate.
 
 ## Measuring communication
 
-Before training, the script compares one backward pass with DDP synchronization
-disabled (`no_sync`) against one normal DDP backward pass. Their elapsed-time
+Before training, the script warms up and compares ten backward passes with DDP
+gradient synchronization disabled (`no_sync`) against ten normal DDP backward
+passes. It records the slowest rank's average time for each group. Their
 difference is stored as `comm_time_s`; the difference divided by the normal
 backward-pass time is stored as `comm_fraction`.
 
 This is a short estimate, not a profiler breakdown of all communication over
 the full training run. It is most useful for comparing worker counts under the
 same hardware and batch settings. A negative timing difference is clipped to
-zero because the measurement is susceptible to noise.
+zero because the measurement is susceptible to noise; a zero value should be
+reported as below the resolution of this estimate, not proof of no communication.
 
 ## How to reproduce
 

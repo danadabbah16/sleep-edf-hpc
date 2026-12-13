@@ -47,6 +47,7 @@ if [[ "$SCALE_LR" == "1" ]]; then
 fi
 
 echo "DDP 2-node CPU job $SLURM_JOB_ID on $SLURM_NODELIST: workers=$WORKERS"
-srun --ntasks="$WORKERS" --ntasks-per-node=2 \
+TASKS_PER_NODE=$((WORKERS / 2))
+srun --ntasks="$WORKERS" --ntasks-per-node="$TASKS_PER_NODE" \
     python -m src.train_ddp "${ARGS[@]}"
 

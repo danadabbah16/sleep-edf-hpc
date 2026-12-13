@@ -62,6 +62,8 @@ multi-GPU DDP on `haskell`. The module list also included
 provided by Slurm. For multi-node runs it uses the first hostname in
 `SLURM_JOB_NODELIST` as the rendezvous address, unless `MASTER_ADDR` is already
 set. `MASTER_PORT` defaults to 29500.
+The two-node CPU template places one rank per node for two workers and two
+ranks per node for four workers.
 
 Training data is sharded using `DistributedSampler`; `set_epoch` reshuffles the
 shards for each epoch. Each worker loads its own copy of each dataset split into

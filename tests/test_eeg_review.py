@@ -1,4 +1,4 @@
-"""Unit tests for src/eeg_review.py on small synthetic data."""
+"""unit tests for src/eeg_review.py on small synthetic data"""
 
 from datetime import datetime
 
@@ -26,7 +26,7 @@ EDF_HEADER_LENGTH = 256
 
 
 def write_fake_edf_header(edf_path, start_text: str) -> None:
-    """Write a blank 256-byte EDF header with the given start date and time."""
+    """write a blank 256-byte EDF header with the given start date and time"""
     header = bytearray(b" " * EDF_HEADER_LENGTH)
     header[168:184] = start_text.encode("ascii")
     with open(edf_path, "wb") as edf_file:
@@ -79,7 +79,7 @@ def test_count_off_grid_times_finds_shifted_labels():
 
 
 def test_read_edf_start_reads_header(tmp_path):
-    # Same start as the real SC4001E0-PSG.edf header.
+    # same start as the real SC4001E0-PSG.edf header
     edf_path = tmp_path / "fake.edf"
     write_fake_edf_header(edf_path, "24.04.8916.13.00")
     assert read_edf_start(edf_path) == RECORDING_START
@@ -147,7 +147,7 @@ def test_count_annotation_epochs():
 
 
 def make_fake_meta() -> dict:
-    """Return a tiny meta.json with three subjects, one of them with two nights."""
+    """return a tiny meta.json with three subjects and one of them with two nights"""
     return {
         "recordings": {
             "SC4001": {"n_epochs": 10, "counts": [2, 1, 4, 2, 1]},

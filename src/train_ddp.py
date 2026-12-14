@@ -21,9 +21,9 @@ import torch
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.data import DataLoader, DistributedSampler
-from sklearn.metrics import accuracy_score, f1_score
 
 from src.data.dataset import STAGE_NAMES, SleepEDFDataset
+from src.metrics import classification_metrics
 from src.models.cnn import SleepCNN
 
 
@@ -42,8 +42,8 @@ def parse_args():
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--run-name", default="ddp")
     p.add_argument("--results", default="results/results.csv")
-    p.add_argument("--baseline-train-time", type=float, default=495.44,
-                   help="Same-dataset 1-worker train time used for speedup")
+    p.add_argument("--baseline-train-time", type=float, default=None,
+                   help="Matched 1-worker time for speedup; defaults to this run at world_size=1")
     p.add_argument("--backend", choices=["auto", "gloo", "nccl"], default="auto")
     p.add_argument("--master-port", type=int, default=29500)
     return p.parse_args()
@@ -105,12 +105,7 @@ def evaluate(model, loader, device):
         labels.append(y)
     preds = torch.cat(preds).numpy()
     labels = torch.cat(labels).numpy()
-    per_class = f1_score(labels, preds, average=None, labels=range(len(STAGE_NAMES)), zero_division=0)
-    return {
-        "accuracy": accuracy_score(labels, preds),
-        "macro_f1": f1_score(labels, preds, average="macro", labels=range(len(STAGE_NAMES)), zero_division=0),
-        "per_class_f1": per_class,
-    }
+    return classification_metrics(labels, preds, len(STAGE_NAMES))
 
 
 def synchronize(device):
@@ -218,6 +213,11 @@ def append_result_csv(path, row):
 
 def main():
     args = parse_args()
+    requested_world_size = int(os.environ.get("WORLD_SIZE", os.environ.get("SLURM_NTASKS", "1")))
+    if requested_world_size > 1 and args.baseline_train_time is None:
+        raise ValueError("--baseline-train-time is required when world_size is greater than 1")
+    if args.baseline_train_time is not None and args.baseline_train_time <= 0:
+        raise ValueError("--baseline-train-time must be greater than zero")
     rank, world_size, local_rank, device = resolve_distributed(args)
     set_seed(args.seed + rank)
     torch.set_num_threads(args.threads)
@@ -352,7 +352,10 @@ def main():
             print(f"  {name:>3}: F1 {f1:.3f}")
 
         train_time = sum(epoch_times)
-        speedup = args.baseline_train_time / train_time if train_time > 0 else 0.0
+        baseline_train_time = (
+            args.baseline_train_time if args.baseline_train_time is not None else train_time
+        )
+        speedup = baseline_train_time / train_time if train_time > 0 else 0.0
         efficiency = speedup / world_size if world_size > 0 else 0.0
         nodes = int(os.environ.get("SLURM_NNODES", "1"))
         row = {
@@ -363,6 +366,10 @@ def main():
             "workers": world_size,
             "world_size": world_size,
             "threads": args.threads,
+            "cpus_per_task": int(os.environ.get("SLURM_CPUS_PER_TASK", args.threads)),
+            "allocated_cpus_per_node": os.environ.get("DDP_ALLOCATED_CPUS_PER_NODE", ""),
+            "memory_per_node_gb": os.environ.get("DDP_MEMORY_PER_NODE_GB", ""),
+            "gpus_per_node": os.environ.get("DDP_GPUS_PER_NODE", ""),
             "batch_size": args.batch_size,
             "lr": effective_lr,
             "epochs": args.epochs,

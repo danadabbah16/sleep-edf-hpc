@@ -13,7 +13,6 @@ cd "$SLURM_SUBMIT_DIR"
 
 module purge
 module load PyTorch/2.1.2-foss-2023a
-module load scikit-learn/1.3.1-gfbf-2023a
 
 DATA_DIR=${DATA_DIR:-data/processed}
 EPOCHS=${EPOCHS:-10}
@@ -24,7 +23,7 @@ RUN=${RUN:-ddp_cpu_${SLURM_JOB_ID}}
 WORKERS=${WORKERS:-1}
 SCALE_LR=${SCALE_LR:-0}
 RESULTS=${RESULTS:-results/results.csv}
-BASELINE_TRAIN_TIME=${BASELINE_TRAIN_TIME:-495.44}
+BASELINE_TRAIN_TIME=${BASELINE_TRAIN_TIME:-495.24}
 MASTER_PORT=${MASTER_PORT:-29500}
 
 if (( WORKERS < 1 || WORKERS > 4 )); then
@@ -34,6 +33,9 @@ fi
 
 export PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1
+export DDP_ALLOCATED_CPUS_PER_NODE=4
+export DDP_MEMORY_PER_NODE_GB=32
+export DDP_GPUS_PER_NODE=0
 export MASTER_ADDR
 MASTER_ADDR=$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -n 1)
 export MASTER_PORT

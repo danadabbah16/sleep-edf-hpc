@@ -12,6 +12,17 @@ srun -c 4 --mem=8G python -m src.data.preprocess --raw data/raw/sleep-cassette -
 python -m src.data.make_splits --data data/processed --seed 42 --sample data/sample
 ```
 
+On Slurm, use the cluster login node for the download, then submit the
+preprocessing/split job:
+
+```bash
+bash scripts/download_data.sh data/raw
+sbatch slurm/prepare_sleep_edf.sbatch
+squeue -u "$USER"
+tail -n 40 results/logs/prepare-sleep-edf-<JOB_ID>.out
+test -f data/processed/splits.json
+```
+
 Then, in Python:
 
 ```python
@@ -43,6 +54,10 @@ Sleep-EDF Expanded v1.0.0 from PhysioNet (`physionet.org/files/sleep-edfx/1.0.0/
 
 ## Resulting dataset
 
+The complete download contains 153 PSG recordings and 153 hypnogram files.
+All 153 recording IDs pair successfully, and all 153 were used for the
+full-dataset benchmark.
+
 | Stage | Epochs | Share |
 |---|---|---|
 | Wake | 65,941 | 33.7% |
@@ -53,12 +68,13 @@ Sleep-EDF Expanded v1.0.0 from PhysioNet (`physionet.org/files/sleep-edfx/1.0.0/
 | **Total** | **195,469** | |
 
 | Split | Subjects | Recordings | Epochs | Share of data |
-|---|---|---|---|---|
+|---|---:|---:|---:|---:|
 | Train | 54 | 105 | 133,319 | 68.2% |
 | Val | 12 | 24 | 34,286 | 17.5% |
 | Test | 12 | 24 | 27,864 | 14.3% |
+| **Total** | **78** | **153** | **195,469** | **100%** |
 
-Class counts per split, with each class's share of that split:
+Full-dataset class counts per split:
 
 | Stage | Train | Val | Test |
 |---|---|---|---|

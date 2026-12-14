@@ -32,6 +32,13 @@ if (( GPUS < 1 || GPUS > 2 )); then
     exit 2
 fi
 
+if (( GPUS == 1 )); then
+    BASELINE_TRAIN_TIME=
+elif [[ -z "$BASELINE_TRAIN_TIME" ]]; then
+    echo "BASELINE_TRAIN_TIME is required for a multi-GPU run" >&2
+    exit 2
+fi
+
 export PYTHONUNBUFFERED=1
 export NCCL_P2P_DISABLE=1
 export DDP_ALLOCATED_CPUS_PER_NODE=2

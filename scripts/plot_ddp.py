@@ -29,6 +29,10 @@ def group_rows(rows):
         device = (row.get("device") or "unknown").lower()
         nodes = int(row.get("nodes") or 1)
         workers = int(row.get("world_size") or row.get("workers") or 1)
+        if device == "cuda" and workers == 1:
+            row = dict(row)
+            row["speedup"] = "1"
+            row["efficiency"] = "1"
         groups[(device, nodes)][workers].append(row)
     return dict(groups)
 

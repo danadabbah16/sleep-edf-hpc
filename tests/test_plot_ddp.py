@@ -23,6 +23,23 @@ def test_group_rows_separates_device_and_node_count():
     assert len(groups[("cpu", 1)][2]) == 1
 
 
+def test_group_rows_treats_single_gpu_run_as_its_own_reference():
+    row = {
+        "run": "ddp_gpu_1g_r1",
+        "device": "cuda",
+        "nodes": "1",
+        "world_size": "1",
+        "speedup": "11.8123",
+        "efficiency": "11.8123",
+    }
+
+    groups = group_rows([row])
+
+    assert groups[("cuda", 1)][1][0]["speedup"] == "1"
+    assert groups[("cuda", 1)][1][0]["efficiency"] == "1"
+    assert row["speedup"] == "11.8123"
+
+
 def test_summarize_metric_returns_median_and_full_range():
     rows = [{"train_time_s": "10"}, {"train_time_s": "12"}, {"train_time_s": "100"}]
 

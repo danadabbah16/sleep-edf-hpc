@@ -165,6 +165,7 @@ After confirming both ranks use CUDA/NCCL and the job completes, run the
 row's `train_time_s` for the two-GPU run:
 
 ```bash
+unset BASELINE_TRAIN_TIME
 GPUS=1 RUN=ddp_gpu_1g_r1 RESULTS=results/ddp_gpu.csv \
   sbatch --parsable --gres=gpu:1 slurm/ddp_gpu.sbatch
 
@@ -217,10 +218,16 @@ are estimates, not a full-run profiler breakdown.
 
 Measured per-process peak RSS was approximately 3.0–3.3 GB. The tested
 two-node jobs requested 16 GB per node, with two CPU slots allocated per node;
-the one-node jobs requested 32 GB and four CPU slots per node. The GPU results
-should be added only after the NCCL smoke test and
-full one-/two-GPU runs have completed; do not compare GPU rows to the CPU
-reference.
+the one-node jobs requested 32 GB and four CPU slots per node.
+
+A separate one-GPU CUDA run on `haskell` completed 10 epochs in 41.93 s,
+throughput 31,798.9 samples/s, with test accuracy 0.7266 and macro F1 0.6865.
+Its `backend none` is expected for a single rank and does not verify NCCL. The
+CSV row's speedup and efficiency (11.8123) are invalid because the shell passed
+the CPU reference time (495.24 s); use 41.93 s as the one-GPU baseline. The
+GPU template now clears inherited baselines for `GPUS=1`, and the plotter
+normalizes a single-GPU reference to 1.0. A two-GPU NCCL run remains blocked by
+`QOSMaxGRESPerUser`, so no GPU scaling result is claimed.
 
 ## Results and conclusions
 

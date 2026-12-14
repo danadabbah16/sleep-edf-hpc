@@ -11,14 +11,18 @@ from src import interpretability, train_input_config
 from src.data.preprocess import EPOCH_LEN, SFREQ, STAGE_NAMES
 from src.interpretability import (
     BANDS_HZ,
+    SALIENCY_SMOOTHING_SAMPLES,
     ZOOM_SAMPLES,
+    ZOOM_SMOOTHING_SAMPLES,
     choose_saliency_examples,
     compute_f1_drops,
     compute_saliency,
     compute_stage_spectra,
     find_zoom_window,
+    format_drop,
     get_full_channel_names,
     remove_band,
+    smooth,
 )
 from src.models.cnn import SleepCNN
 
@@ -45,6 +49,22 @@ def make_two_wave_night():
     )
     epochs = signal.reshape(N_TEST_EPOCHS, 1, EPOCH_LEN).astype(np.float32)
     return torch.from_numpy(epochs)
+
+
+def test_drop_labels_never_show_minus_zero():
+    assert format_drop(-0.0005) == "0.00"
+    assert format_drop(-0.0334) == "-0.03"
+    assert format_drop(0.7189) == "0.72"
+
+
+def test_zoom_smoothing_keeps_a_single_spike_taller():
+    spike = np.zeros((1, ZOOM_SAMPLES))
+    spike[0, ZOOM_SAMPLES // 2] = 1.0
+    light_peak = smooth(spike, ZOOM_SMOOTHING_SAMPLES).max()
+    heavy_peak = smooth(spike, SALIENCY_SMOOTHING_SAMPLES).max()
+    assert light_peak == 1 / ZOOM_SMOOTHING_SAMPLES
+    assert heavy_peak == 1 / SALIENCY_SMOOTHING_SAMPLES
+    assert light_peak > heavy_peak
 
 
 def test_removing_alpha_keeps_the_slow_wave():

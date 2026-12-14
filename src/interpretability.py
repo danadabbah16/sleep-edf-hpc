@@ -42,6 +42,8 @@ BANDSTOP_ORDER = 4
 CHANNEL_SEPARATOR = "+"
 # saliency is smoothed over half a second because single sample gradients are spiky
 SALIENCY_SMOOTHING_SAMPLES = SFREQ // 2
+# the zoom uses a tenth of a second so single waves stay visible in its saliency
+ZOOM_SMOOTHING_SAMPLES = SFREQ // 10
 # the zoom shows 5 s because spindles and slow waves are too squashed to see at 30 s
 ZOOM_SAMPLES = 5 * SFREQ
 # 4 s welch windows give a frequency step of 0.25 Hz
@@ -133,6 +135,12 @@ def run_band_occlusion(
     return rows, drop_grid
 
 
+def format_drop(drop: float) -> str:
+    """return an F1 drop with two decimals for a heatmap cell"""
+    # adding zero turns a rounded minus zero into a plain zero
+    return f"{round(drop, 2) + 0.0:.2f}"
+
+
 def plot_occlusion_heatmap(
     drop_grid: np.ndarray, title: str, output_path: Path
 ) -> None:
@@ -152,7 +160,7 @@ def plot_occlusion_heatmap(
             axis.text(
                 stage_index,
                 band_index,
-                f"{drop:.2f}",
+                format_drop(drop),
                 ha="center",
                 va="center",
                 color=text_color,
@@ -182,9 +190,9 @@ def compute_saliency(model: nn.Module, window: torch.Tensor) -> np.ndarray:
     return window.grad[0].abs().numpy()
 
 
-def smooth(values: np.ndarray) -> np.ndarray:
-    """return a moving average of each row over the smoothing window"""
-    kernel = np.ones(SALIENCY_SMOOTHING_SAMPLES) / SALIENCY_SMOOTHING_SAMPLES
+def smooth(values: np.ndarray, n_samples: int) -> np.ndarray:
+    """return a moving average of each row over the given number of samples"""
+    kernel = np.ones(n_samples) / n_samples
     smoothed = np.zeros_like(values)
     for row_index in range(len(values)):
         smoothed[row_index] = np.convolve(values[row_index], kernel, mode="same")
@@ -248,7 +256,7 @@ def plot_saliency(
     """save each channel with a saliency strip below it and a zoom on the top saliency"""
     n_channels, window_length = window.shape
     seconds = np.arange(window_length) / SFREQ
-    smoothed_saliency = smooth(saliency)
+    smoothed_saliency = smooth(saliency, SALIENCY_SMOOTHING_SAMPLES)
     zoom_channel, zoom_start, zoom_end = find_zoom_window(smoothed_saliency)
     # all strips share one scale so the channels can be compared
     saliency_top = smoothed_saliency.max()
@@ -293,19 +301,26 @@ def plot_saliency(
                 alpha=SHADE_ALPHA,
             )
 
+    zoom_saliency = smooth(
+        saliency[zoom_channel : zoom_channel + 1], ZOOM_SMOOTHING_SAMPLES
+    )[0, zoom_start:zoom_end]
     zoom_signal_axis = axes[-2]
     zoom_saliency_axis = axes[-1]
+    # lighter smoothing gives taller peaks so the zoom strip gets its own scale
     draw_signal_and_saliency(
         zoom_signal_axis,
         zoom_saliency_axis,
         seconds[zoom_start:zoom_end],
         window[zoom_channel, zoom_start:zoom_end],
-        smoothed_saliency[zoom_channel, zoom_start:zoom_end],
-        saliency_top,
+        zoom_saliency,
+        zoom_saliency.max(),
         ZOOM_LINE_WIDTH,
     )
     zoom_signal_axis.set_ylabel(channels[zoom_channel])
-    zoom_signal_axis.set_title(f"5 s zoom on {channels[zoom_channel]}")
+    zoom_signal_axis.set_title(
+        f"5 s zoom on {channels[zoom_channel]} with saliency smoothed over "
+        f"{ZOOM_SMOOTHING_SAMPLES / SFREQ:g} s"
+    )
     last_channel_saliency_axis = axes[2 * n_channels - 1]
     last_channel_saliency_axis.tick_params(labelbottom=True)
     last_channel_saliency_axis.set_xlabel("seconds")

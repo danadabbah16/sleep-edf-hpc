@@ -2,6 +2,7 @@
 import csv
 import html
 from pathlib import Path
+from statistics import mean
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,6 +74,13 @@ def write_plot(filename, title, ylabel, series, labels):
 def main():
     rows = read_results()
     cpu = [r for r in rows if r["device"] == "cpu"]
+    cpu.sort(key=lambda r: int(r["threads"]))
+    expected_threads = [1, 2, 4, 8, 16]
+    actual_threads = [int(r["threads"]) for r in cpu]
+    if actual_threads != expected_threads:
+        raise ValueError(
+            f"Expected full-dataset CPU rows for {expected_threads}, got {actual_threads}"
+        )
     threads = [int(r["threads"]) for r in cpu]
     throughput = [float(r["throughput_samples_s"]) for r in cpu]
     speedup = [float(r["speedup"]) for r in cpu]
@@ -101,9 +109,18 @@ def main():
     )
 
     gpu = [r for r in rows if r["device"] == "cuda"]
+    gpu_by_precision = {}
+    for row in gpu:
+        gpu_by_precision.setdefault(row["precision"], []).append(row)
+    if set(gpu_by_precision) != {"fp32", "amp_fp16"}:
+        raise ValueError("Expected both FP32 and AMP GPU runs in the results table")
+    gpu_labels = [("fp32", "GPU FP32"), ("amp_fp16", "GPU AMP FP16")]
     hardware = [("CPU 1", float(cpu[0]["throughput_samples_s"])),
                 ("CPU 16", float(cpu[-1]["throughput_samples_s"]))]
-    hardware.extend((r["run"], float(r["throughput_samples_s"])) for r in gpu)
+    hardware.extend(
+        (label, mean(float(r["throughput_samples_s"]) for r in gpu_by_precision[key]))
+        for key, label in gpu_labels
+    )
     labels = [name for name, _ in hardware]
     values = [value for _, value in hardware]
     OUTPUT.mkdir(parents=True, exist_ok=True)
@@ -111,9 +128,17 @@ def main():
         bar_chart("CPU and GPU Throughput", "Samples/s", labels, values)
     )
 
-    accuracy = [float(r["test_accuracy"]) for r in rows]
-    macro_f1 = [float(r["test_macro_f1"]) for r in rows]
-    labels = [r["run"] for r in rows]
+    score_rows = list(cpu)
+    for key, label in gpu_labels:
+        precision_runs = gpu_by_precision[key]
+        score_rows.append({
+            "run": label,
+            "test_accuracy": mean(float(r["test_accuracy"]) for r in precision_runs),
+            "test_macro_f1": mean(float(r["test_macro_f1"]) for r in precision_runs),
+        })
+    accuracy = [float(r["test_accuracy"]) for r in score_rows]
+    macro_f1 = [float(r["test_macro_f1"]) for r in score_rows]
+    labels = [r["run"] for r in score_rows]
     (OUTPUT / "accuracy_macro_f1.svg").write_text(
         bar_chart("Accuracy and Macro F1", "Score", labels, accuracy, macro_f1)
     )

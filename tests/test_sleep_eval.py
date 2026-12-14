@@ -13,6 +13,7 @@ from src.sleep_eval import (
     get_config_name,
     get_hypnogram_rows,
     normalize_rows,
+    plot_tradeoff,
     score_per_subject,
     summarize_configs,
     summary_header,
@@ -83,6 +84,16 @@ def test_hypnogram_puts_wake_on_top_and_n3_at_the_bottom():
     assert rows.tolist() == [0, 1, 2, 3, 4]
 
 
+def test_tradeoff_figure_handles_both_context_groups(tmp_path):
+    single_epoch_row = make_run_row("A_seed42", 0.6)
+    context_row = make_run_row("E_seed42", 0.7)
+    context_row["context"] = "3"
+    summary_rows = summarize_configs([single_epoch_row, context_row])
+    output_path = tmp_path / "tradeoff.png"
+    plot_tradeoff(summary_rows, output_path)
+    assert output_path.exists()
+
+
 def test_full_run_writes_tables_and_figures(tmp_path, monkeypatch):
     input_dir = tmp_path / "input_config"
     input_dir.mkdir()
@@ -99,7 +110,12 @@ def test_full_run_writes_tables_and_figures(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", command)
     sleep_eval.main()
 
-    for file_name in ["summary.csv", "per_subject.csv", "per_subject_kappa.png"]:
+    for file_name in [
+        "summary.csv",
+        "tradeoff.png",
+        "per_subject.csv",
+        "per_subject_kappa.png",
+    ]:
         assert (out_dir / file_name).exists()
     assert (out_dir / "confusion_A.png").exists()
     assert (out_dir / "confusion_B.csv").exists()

@@ -37,6 +37,14 @@ FIGURE_DPI = 150
 CONFUSION_FIGURE_SIZE = (5, 4.5)
 HYPNOGRAM_FIGURE_SIZE = (10, 4)
 SUBJECT_FIGURE_SIZE = (6, 4)
+TRADEOFF_FIGURE_SIZE = (10, 4)
+TRADEOFF_COSTS = [
+    ("time_per_epoch_s", "training time per epoch (s)"),
+    ("peak_memory_mb", "peak memory (MB)"),
+]
+SINGLE_EPOCH_CONTEXT = 1
+LABEL_OFFSET_POINTS = (6, 4)
+ERROR_CAP_SIZE = 3
 DARK_CELL_SHARE = 0.5
 DOT_ALPHA = 0.6
 MEDIAN_LINE_HALF_WIDTH = 0.25
@@ -285,6 +293,54 @@ def plot_subject_kappas(subject_rows: list[list], output_path: Path) -> None:
     print(f"Wrote {output_path}")
 
 
+def plot_tradeoff(summary_rows: list[list], output_path: Path) -> None:
+    """save kappa against training time and against memory with one point per config"""
+    header = summary_header()
+    context_column = header.index("context")
+    kappa_column = header.index("test_kappa_mean")
+    figure, axes = plt.subplots(
+        1, len(TRADEOFF_COSTS), figsize=TRADEOFF_FIGURE_SIZE, sharey=True
+    )
+    for axis, (cost_metric, cost_label) in zip(axes, TRADEOFF_COSTS, strict=True):
+        cost_column = header.index(f"{cost_metric}_mean")
+        drawn_labels = set()
+        for summary_row in summary_rows:
+            color = EXPERT_COLOR
+            legend_label = "single epoch"
+            if int(summary_row[context_column]) > SINGLE_EPOCH_CONTEXT:
+                color = MODEL_COLOR
+                legend_label = "with context"
+            # matplotlib skips labels that start with an underscore so each group shows once
+            if legend_label in drawn_labels:
+                legend_label = f"_{legend_label}"
+            else:
+                drawn_labels.add(legend_label)
+            axis.errorbar(
+                summary_row[cost_column],
+                summary_row[kappa_column],
+                xerr=summary_row[cost_column + 1],
+                yerr=summary_row[kappa_column + 1],
+                fmt="o",
+                color=color,
+                capsize=ERROR_CAP_SIZE,
+                label=legend_label,
+            )
+            axis.annotate(
+                summary_row[0],
+                (summary_row[cost_column], summary_row[kappa_column]),
+                xytext=LABEL_OFFSET_POINTS,
+                textcoords="offset points",
+            )
+        axis.set_xlabel(cost_label)
+    axes[0].set_ylabel("test kappa")
+    axes[0].legend()
+    figure.suptitle("kappa against training cost with the mean and std over seeds")
+    figure.tight_layout()
+    figure.savefig(output_path, dpi=FIGURE_DPI)
+    plt.close(figure)
+    print(f"Wrote {output_path}")
+
+
 def write_confusion(config_name: str, counts: np.ndarray, out_dir: Path) -> None:
     """save the confusion counts of one config as a CSV file and a figure"""
     count_rows = []
@@ -342,6 +398,7 @@ def main() -> None:
         run_rows.append(load_run_row(input_dir / f"{run_name}.csv"))
     summary_rows = summarize_configs(run_rows)
     write_csv(out_dir / "summary.csv", summary_header(), summary_rows)
+    plot_tradeoff(summary_rows, out_dir / "tradeoff.png")
 
     subject_rows = []
     counts_per_config = {}

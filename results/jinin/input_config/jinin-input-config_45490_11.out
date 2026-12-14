@@ -1,0 +1,8 @@
+Job 45492 task 11 on fortran with 1 CPU(s)
+Commit: a7bbd8b925b80c7df9d373cbdc1ce8275d07f3a9
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/hpcb03/hypnoscale/src/train_input_config.py", line 13, in <module>
+    import sklearn
+ModuleNotFoundError: No module named 'sklearn'

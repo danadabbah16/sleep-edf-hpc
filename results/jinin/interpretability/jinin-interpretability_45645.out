@@ -1,0 +1,59 @@
+Job 45645 on fortran with 1 CPU(s)
+Commit: 47ade42e68aea08a19f0cc671a9e673398eb2c8d
+Run A_seed42: config A, channels ['EEG Fpz-Cz']
+Context 1
+Loaded 27768 test windows
+No occlusion: macro F1 0.666
+Without delta: macro F1 drops by 0.449
+Without theta: macro F1 drops by 0.090
+Without alpha: macro F1 drops by 0.021
+Without sigma: macro F1 drops by 0.033
+Without beta: macro F1 drops by 0.094
+Wrote results/jinin/interpretability/band_occlusion_A_seed42.csv
+Wrote results/jinin/interpretability/band_occlusion_A_seed42.png
+Wrote results/jinin/interpretability/saliency_A_seed42_W.png
+Wrote results/jinin/interpretability/saliency_A_seed42_N1.png
+Wrote results/jinin/interpretability/saliency_A_seed42_N2.png
+Wrote results/jinin/interpretability/saliency_A_seed42_N3.png
+Wrote results/jinin/interpretability/saliency_A_seed42_REM.png
+Wrote results/jinin/interpretability/saliency_check_A_seed42.csv
+Wrote results/jinin/interpretability/spectra_A_seed42.csv
+Wrote results/jinin/interpretability/spectra_A_seed42.png
+Run C_seed42: config C, channels ['EEG Fpz-Cz', 'EEG Pz-Oz', 'EOG horizontal']
+Context 1
+Loaded 27768 test windows
+No occlusion: macro F1 0.717
+Without delta: macro F1 drops by 0.510
+Without theta: macro F1 drops by 0.043
+Without alpha: macro F1 drops by 0.045
+Without sigma: macro F1 drops by 0.015
+Without beta: macro F1 drops by 0.015
+Wrote results/jinin/interpretability/band_occlusion_C_seed42.csv
+Wrote results/jinin/interpretability/band_occlusion_C_seed42.png
+Wrote results/jinin/interpretability/saliency_C_seed42_W.png
+Wrote results/jinin/interpretability/saliency_C_seed42_N1.png
+Wrote results/jinin/interpretability/saliency_C_seed42_N2.png
+Wrote results/jinin/interpretability/saliency_C_seed42_N3.png
+Wrote results/jinin/interpretability/saliency_C_seed42_REM.png
+Wrote results/jinin/interpretability/saliency_check_C_seed42.csv
+Wrote results/jinin/interpretability/spectra_C_seed42.csv
+Wrote results/jinin/interpretability/spectra_C_seed42.png
+Run E_seed42: config E, channels ['EEG Fpz-Cz', 'EEG Pz-Oz', 'EOG horizontal']
+Context 3
+Loaded 27768 test windows
+No occlusion: macro F1 0.713
+Without delta: macro F1 drops by 0.538
+Without theta: macro F1 drops by 0.021
+Without alpha: macro F1 drops by 0.019
+Without sigma: macro F1 drops by 0.026
+Without beta: macro F1 drops by -0.000
+Wrote results/jinin/interpretability/band_occlusion_E_seed42.csv
+Wrote results/jinin/interpretability/band_occlusion_E_seed42.png
+Wrote results/jinin/interpretability/saliency_E_seed42_W.png
+Wrote results/jinin/interpretability/saliency_E_seed42_N1.png
+Wrote results/jinin/interpretability/saliency_E_seed42_N2.png
+Wrote results/jinin/interpretability/saliency_E_seed42_N3.png
+Wrote results/jinin/interpretability/saliency_E_seed42_REM.png
+Wrote results/jinin/interpretability/saliency_check_E_seed42.csv
+Wrote results/jinin/interpretability/spectra_E_seed42.csv
+Wrote results/jinin/interpretability/spectra_E_seed42.png

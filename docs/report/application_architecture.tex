@@ -1,0 +1,63 @@
+% Report section: Application architecture
+% Author: Nini (ML Lead)
+% needs \usepackage{booktabs}
+% code: src/models/cnn.py, src/train.py
+
+\section{Application architecture}
+\label{sec:architecture}
+
+The application has three parts: the data pipeline described in Section~\ref{sec:dataset}, a one-dimensional convolutional neural network (CNN) that classifies each 30\,s epoch, and a training program that trains, evaluates and logs every run in the same way.
+All parallel versions in this report reuse the same model and training program, so that differences in runtime come from the HPC configuration and not from the application.
+
+\subsection{Model}
+
+The input of the model is one epoch of the EEG Fpz-Cz channel at 100\,Hz, a vector of 3{,}000 samples, and the output is one score for each of the five stages (Table~\ref{tab:model}).
+The first convolution uses 32 filters of 50 samples (0.5\,s) with a stride of 6.
+A filter of this length covers a whole slow wave or sleep spindle, the patterns that human scorers use to tell the stages apart, and the stride reduces the signal length early, which keeps the rest of the network cheap.
+Three further convolutions with 64 filters of 7 samples combine these patterns.
+Batch normalisation and ReLU follow every convolution, max pooling reduces the length after the first and the last convolution, and global average pooling turns the remaining 15 time steps into one value per filter.
+Dropout of 0.5 is applied after the first block and before the final linear layer to reduce overfitting.
+The model has 74{,}277 trainable parameters.
+It is deliberately small: it trains in minutes on one CPU core, which makes it possible to run many scaling experiments within the cluster's job limits.
+The number of input channels is a parameter, so the same model is used for the multi-channel inputs in Section~\ref{sec:results-neuro}.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Layers of the 1D CNN for one input channel. Shapes are channels $\times$ time steps.}
+  \label{tab:model}
+  \begin{tabular}{l l r}
+    \toprule
+    Layer & Settings & Output shape \\
+    \midrule
+    Input & EEG Fpz-Cz, 30\,s at 100\,Hz & $1 \times 3000$ \\
+    Conv1d + BatchNorm + ReLU & 32 filters, size 50, stride 6 & $32 \times 492$ \\
+    MaxPool + Dropout & size 8, $p = 0.5$ & $32 \times 61$ \\
+    $3\times$ (Conv1d + BatchNorm + ReLU) & 64 filters, size 7, padding 3 & $64 \times 61$ \\
+    MaxPool & size 4 & $64 \times 15$ \\
+    Global average pooling & & $64$ \\
+    Dropout + Linear & $p = 0.5$ & $5$ \\
+    \midrule
+    Trainable parameters & & 74{,}277 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Training and evaluation}
+
+The training program (\texttt{src/train.py}) loads the train, validation and test splits into memory, trains with the Adam optimiser (learning rate $10^{-3}$, batch size 64) for 10 epochs and minimises the cross-entropy loss.
+Because the classes are imbalanced, the loss uses inverse-frequency class weights computed on the training set (W 0.38, N1 1.11, N2 0.35, N3 2.19, REM 0.97), so that errors on the rare stages N1 and N3 count more.
+After every epoch the model is evaluated on the validation set, and the version with the highest validation macro F1 is kept.
+This model is evaluated once on the test set, which contains only subjects that were never used for training or model selection.
+
+We report accuracy, macro F1 (the unweighted mean of the five per-class F1 scores) and the F1 score of each stage.
+Macro F1 is the main quality metric, because accuracy can stay high while the rare stages are misclassified.
+For performance we measure the training time per epoch and the throughput in training samples per second, excluding data loading, which is reported separately.
+
+\subsection{Reproducibility and integration with Slurm}
+
+All random number generators are seeded (seed 42), and the same run gives identical losses and test scores on a laptop and on the cluster.
+Every run appends one row to a shared file, \texttt{results/results.csv}, with its configuration (device, nodes, workers, threads, batch size, learning rate, seed), its timings and its accuracy metrics, so that all experiments in this report are compared in one table.
+The program is started through a Slurm batch script (\texttt{slurm/train\_cpu.sbatch}).
+The data folder, number of epochs, batch size and learning rate are set as environment variables when the job is submitted, so experiments do not require code changes.
+The script sets the number of PyTorch threads to the number of CPUs requested from Slurm.

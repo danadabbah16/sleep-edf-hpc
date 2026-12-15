@@ -1,0 +1,42 @@
+% Results subsection: baseline, batch size sensitivity and model quality across runs
+% Author: Nini (ML Lead)
+% needs \usepackage{booktabs,graphicx}
+% figure paths are relative to the repository root
+% data: results/results.csv, results/logs/baseline_34171.out, results/logs/bs*.out
+
+\subsection{Baseline and batch size sensitivity}
+\label{sec:results-baseline}
+
+\paragraph{Baseline.}
+The baseline trains the model on one CPU core (one PyTorch thread) on the full training set of 133{,}319 epochs, with batch size 64 for 10 epochs (Slurm job 34171).
+Slurm allocated two hardware threads for a request of one CPU, because it hands out whole physical cores; the training program still used exactly one thread, so the baseline is single-threaded.
+Training took 495\,s, or 49.5\,s per epoch, which is 2{,}690 samples per second.
+The time per epoch varied only between 49.2 and 50.3\,s, so the baseline is a stable reference for the speedups in the following sections.
+Loading the prepared data took 14.6\,s.
+The best model reached a test accuracy of 0.719 and a macro F1 of 0.684.
+Wake was the easiest stage (F1 0.905) and N1 the hardest (F1 0.420); N2, N3 and REM reached 0.718, 0.726 and 0.651.
+
+\paragraph{Batch size sensitivity.}
+We repeated the baseline with batch sizes of 32, 128, 256 and 512, each with a fixed learning rate of $10^{-3}$ and with a learning rate scaled linearly with the batch size ($10^{-3} \times$ batch size$/64$), on one CPU core with the same seed (Fig.~\ref{fig:batchsize}).
+Batch size had little effect on speed.
+Batch 32 was about 16\% slower than batch 64 (57.5 against 49.5\,s per epoch), because it performs twice as many optimiser steps per epoch, each with a fixed overhead.
+Between 64 and 512 the time per epoch stayed between 49.5 and 61.4\,s, because a single core is already fully used and a larger batch does not give it more work to do in parallel.
+A larger batch is expected to matter more on a GPU, which needs large amounts of work at once.
+Accuracy was also hardly affected: test macro F1 stayed between 0.670 and 0.690 in all eight runs, and scaling the learning rate neither clearly helped nor hurt.
+
+Two limitations apply.
+Each setting was run with one seed, so differences in F1 of about 0.01 are within run-to-run variation.
+The eight jobs ran four at a time on the same node because of the per-user job limit, and two runs that did the same amount of work differed by up to 15\% in time (53.5 against 61.4\,s per epoch at batch 512).
+Fig.~\ref{fig:batchsize} therefore shows the mean time of the two runs per batch size, with their range.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{results/plots/batch_size.png}
+  \caption{Batch size sensitivity on one CPU core, 10 epochs, seed 42. Left: time per epoch, mean of the fixed and scaled learning rate runs, with bars for their range. Right: test macro F1 for both learning rate settings. Batch 64 is the baseline.}
+  \label{fig:batchsize}
+\end{figure}
+
+\paragraph{Model quality across all runs.}
+To check that the parallel versions train the same model, we compared the test macro F1 of every run in the repository with the baseline.
+Across 41 runs, covering CPU threads, GPU with and without mixed precision, data-loader workers, DDP with 1 to 4 workers on one and two nodes, and the batch sizes above, test macro F1 stayed between 0.670 and 0.690, within 0.014 of the baseline value of 0.684.
+The HPC configurations therefore changed the training time and not the quality of the model.

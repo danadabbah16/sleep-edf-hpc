@@ -111,5 +111,5 @@ python scripts/plot_salome.py
 - [x] Bottleneck: Adam ~54%, loss ~35%, DataLoader &lt;1% once data is in RAM
 - [x] Optimization: EDF vs `.npz` (6.5×) vs HDF5 (4.8×)
 - [x] Technology exploration: Dask 63.3 s vs 164.9 s; matrix filled
-- [ ] Loader-worker plot (`python scripts/plot_salome.py`) + commit figures
+- [x] Loader-worker plot (`python scripts/plot_salome.py`) + commit figures (`results/figures/`)
 - [ ] Help write Conclusions (what to keep for EuroHPC scale-up)

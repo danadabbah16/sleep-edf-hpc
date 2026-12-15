@@ -1,0 +1,20 @@
+% Results subsection: data pipeline
+% Author: Dana (Data Lead)
+% needs \usepackage{booktabs}; refers to Table tab:classes in problem_and_dataset.tex
+
+\subsection{Data pipeline}
+\label{sec:results-data}
+
+The full pipeline ran on the SciTech cluster and produced the dataset described in Section~\ref{sec:dataset}.
+All 306 downloaded files passed the SHA-256 check, and all 153 recordings were paired with their hypnogram and preprocessed.
+
+Preprocessing the 153 recordings from the raw EDF files took 164.9\,s as a single process in one Slurm job (4 CPUs and 8\,GB requested, job 33980), which is about 1.1\,s per recording.
+The output is 195{,}469 epochs of 3{,}000 samples each, split into 133{,}319 training, 34{,}286 validation and 27{,}864 test epochs (Table~\ref{tab:classes}).
+
+Two properties of this result matter for the rest of the report.
+First, reading and filtering EDF files is far too slow to repeat inside every training job, which is why the data is stored once in preprocessed form; the 164.9\,s is the sequential reference for the storage and parallel-preprocessing experiments.
+Second, the class distribution differs from what we assumed in the proposal: N3, not N1, is the rarest stage (6.7\% against 11.0\%), and the test split contains proportionally more N3 (9.9\%) than the training split (5.8\%), because the split is by subject and not stratified by class.
+Per-class scores, and N3 in particular, should be read with this in mind.
+
+The pipeline is reproducible: the download is checksummed, the split uses a fixed seed, and the three commands that rebuild the dataset are documented in \texttt{docs/DATA.md}.
+An independent review of the pipeline confirmed that the labels are aligned with the signal in all 153 recordings and that no subject appears in more than one split.

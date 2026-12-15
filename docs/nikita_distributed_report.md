@@ -45,9 +45,9 @@ one CPU thread per rank. Speedup uses the five-run, one-worker median of
 | 2 | 4 | 414.38 (406.10-644.82), 4 | 1.195 | 0.299 | 3217.5 | 0.7261 | 0.6820 | Median 7.364 ms, 35.74% |
 
 The observed timing ranges are wide, particularly for the two-node runs. The
-two-node four-worker set contains four successful runs; two were submitted
-under the same run name. Keep both measurements, but give one a unique run
-label in the raw CSV before using that CSV as a published artifact.
+two-node four-worker set contains four successful runs. The current
+`results/ddp_cpu.csv` has unique run labels, so each measurement can be
+identified individually.
 
 On one node, two workers were slower than the single-worker reference, while
 four workers gave a modest median improvement. Across two nodes, two workers
@@ -108,12 +108,19 @@ Code and Slurm templates:
 - `slurm/ddp_gpu.sbatch`
 - `scripts/plot_ddp.py`
 
-The raw experiment CSVs are on the cluster checkout, not in this Windows
-checkout:
+The raw experiment CSVs are present under the repository root:
 
-- `~/HPC-Project/results/ddp_cpu.csv`
-- `~/HPC-Project/results/ddp_comm_check.csv`
-- `~/HPC-Project/results/ddp_gpu.csv`
+- `results/ddp_cpu.csv`
+- `results/ddp_comm_check.csv`
+- `results/ddp_gpu.csv`
+
+The generated plots are present alongside them:
+
+- CPU: `results/plots/cpu/ddp_speedup.svg`, `results/plots/cpu/ddp_efficiency.svg`,
+  `results/plots/cpu/ddp_throughput.svg`, and
+  `results/plots/cpu/ddp_comm_fraction.svg`
+- GPU: `results/plots/gpu/ddp_speedup.svg`, `results/plots/gpu/ddp_efficiency.svg`,
+  and `results/plots/gpu/ddp_throughput.svg`
 
 Generate plots on the cluster from the project root:
 
@@ -128,9 +135,5 @@ Generate plots on the cluster from the project root:
   --output results/plots/gpu
 ```
 
-This report is the consolidated, report-ready summary and can be shared on its
-own. In the current Windows checkout it is stored at
-`docs/nikita_distributed_report.md`. The generated plots, if needed, will be
-under `~/HPC-Project/results/plots/cpu/` and
-`~/HPC-Project/results/plots/gpu/` on the cluster. They are separate files and
-must be downloaded or attached from the cluster before sharing.
+This report is the consolidated, report-ready summary. Keep the CSVs and plots
+listed above with it when sharing the results.

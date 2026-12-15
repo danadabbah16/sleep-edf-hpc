@@ -1,0 +1,2 @@
+run,date,device,nodes,workers,world_size,threads,cpus_per_task,allocated_cpus_per_node,memory_per_node_gb,gpus_per_node,batch_size,lr,epochs,seed,data_load_s,train_time_s,time_per_epoch_s,throughput_samples_s,speedup,efficiency,comm_time_s,comm_fraction,val_accuracy,val_macro_f1,test_accuracy,test_macro_f1,test_f1_W,test_f1_N1,test_f1_N2,test_f1_N3,test_f1_REM
+ddp_gpu_1g_r1,2026-12-14T11:32:42,cuda,1,1,1,1,2,2,24,1,64,0.001,10,42,8.77,41.93,4.19,31798.9,1.0,1.0,0.0,0.0,0.7678,0.7159,0.7266,0.6865,0.897,0.406,0.7458,0.7162,0.6673

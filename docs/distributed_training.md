@@ -18,8 +18,9 @@ plan a larger EuroHPC allocation. The DDP entry point is separate from
   throughput, validation/test metrics, communication estimates, and requested
   CPU, memory, and GPU resources.
 - The SciTech cluster was checked from its `rust` login host on 2026-11-24.
-  CPU/Gloo scaling and two-node launches have since been measured. GPU/NCCL
-  validation remains pending.
+  CPU/Gloo scaling, two-node launches, and a one-GPU CUDA run have since been
+  measured. Multi-GPU NCCL validation remains pending: a two-GPU run was
+  blocked by the cluster's `QOSMaxGRESPerUser` limit.
 
 ## Cluster environment
 
@@ -203,12 +204,13 @@ worker count.
 | 2 | 2 | 1 rank/node × 1 thread; allocation 2 CPUs/node, 16 GB/node | 317.68 (312.21–555.57), 3 | 1.559 | 0.780 | 4196.7 | 0.7093 | 0.6723 | Median 1.055 ms, 7.17% |
 | 2 | 4 | 2 ranks/node × 1 thread; allocation 2 CPUs/node, 16 GB/node | 414.38 (406.10–644.82), 4 | 1.195 | 0.299 | 3217.5 | 0.7261 | 0.6820 | Median 7.364 ms, 35.74% |
 
-The two-node four-worker set contains four successful runs: the configuration
-was accidentally submitted twice under the same run name. Both records are
-retained as independent repeats; one should be given a unique `run` label in
-the raw CSV before publication. The two-node timing ranges, including the
-555.57 s two-worker and 644.82 s four-worker runs, must remain visible in any
-final analysis.
+The two-node four-worker set contains four successful runs. The current
+`results/ddp_cpu.csv` has unique `run` labels, so each measurement can be
+identified individually. The two-node timing ranges, including the 555.57 s
+two-worker and 644.82 s four-worker runs, must remain visible in any final
+analysis. For presentation captions, state that CPU speedup and efficiency use
+the 495.24 s five-run one-worker CPU median. GPU speedup uses the separate
+41.93 s one-GPU reference; no multi-GPU speedup is measured.
 
 The initial one-node scaling rows have zero communication values from an
 earlier, too-short benchmark and are not used here. The one-node communication

@@ -17,12 +17,15 @@ accuracy / macro F1 against Nini’s `baseline_1cpu` row in `results/results.csv
 | EDF → filtered 30 s epochs → `.npz` + subject splits | Dana | Done (`docs/DATA.md`) |
 | 1D CNN + train/eval + class weights + shared CSV | Nini | Done (`src/train.py`, `src/models/`) |
 | CUDA / AMP / CPU thread Slurm templates | Gabriel | On `gpu-amp` (this branch is based on it) |
-| DDP / multi-node | Nikita | Not merged yet — not required for Salome’s jobs |
+| DDP / multi-node | Nikita | Merged into `main`; see [`distributed_training.md`](./distributed_training.md) |
 
 ## 1. Bottleneck analysis (PyTorch Profiler)
 
 Ran on the SciTech cluster (`slurm/profile.sbatch`), 1 CPU thread, `loader_workers=0`,
-full processed data. Artifacts: `results/profiler/summary_20261123_014917.txt` (+ trace/ops).
+full processed data. The report cites `results/profiler/summary_20261123_014917.txt`
+(plus trace/ops), but that profiler output is not present in the repository at this
+revision. Restore the original cluster artifact before final submission; do not
+reconstruct or fabricate it from the summary below.
 
 **Finding:** once Dana’s `.npz` data is already in memory, training time is mostly
 **compute**, not disk or the DataLoader. Top self-CPU time:
@@ -78,6 +81,21 @@ seed 42. Rows in `results/results.csv`:
 **Conclusion:** with one training thread, extra DataLoader workers do **not** clearly speed
 things up (and can add process overhead). Accuracy stays close to the baseline.
 
+### Baseline labels for comparisons and slides
+
+The shared reference is `baseline_1cpu` in `results/results.csv`: 495.44 s
+total, or 49.54 s/epoch. The `loader_w0` row is a separate one-thread
+measurement from the loader sweep: 436.11 s total, or 43.61 s/epoch. It is
+not the shared reference; compare loader-worker runs within that sweep rather
+than substituting this row for `baseline_1cpu`.
+
+Other reports use experiment-specific baselines: Gabriel's CPU thread-scaling
+run uses 576.77 s total (57.68 s/epoch), while DDP speedup uses the five-run
+single-worker median of 495.24 s total (49.52 s/epoch). These values come from
+different runs and should not be averaged together. Any presentation slide
+that shows speedup or a baseline time should name its reference run and
+configuration; a GPU comparison should use its separate one-GPU reference.
+
 ```bash
 python scripts/plot_salome.py
 ```
@@ -104,7 +122,7 @@ python scripts/plot_salome.py
 | Packages | `env/requirements-cpu.txt` + `env/requirements-perf.txt` (venv on cluster) |
 | Results schema | `results/results.csv`, `results/io_benchmark.csv`, `results/profiler/` |
 | Cluster | SciTech IE HPC; prep/profile/loader jobs on CPU partition (e.g. node `fortran`) |
-| Key artifacts | profiler `summary_20261123_014917.txt`; Dask `preprocess_seconds: 63.3` |
+| Key artifacts | Dask `preprocess_seconds: 63.3`; profiler summary/trace still to be added from the original cluster output |
 
 ## 7. Report subsection checklist
 

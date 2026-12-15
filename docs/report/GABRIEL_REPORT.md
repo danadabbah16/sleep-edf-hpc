@@ -5,7 +5,7 @@
 All full-dataset GPU runs used Nini's PyTorch 1D CNN, batch size 64, learning
 rate `0.001`, seed `42`, and 10 epochs. The input was one 30-second
 `EEG Fpz-Cz` epoch sampled at 100 Hz. Training used inverse-frequency class
-weights and the subject-based split described in [`DATA.md`](./DATA.md).
+weights and the subject-based split described in [`DATA.md`](../DATA.md).
 The complete Sleep-EDF sleep-cassette dataset contained 153 matched PSG and
 hypnogram pairs (195,469 labelled epochs): 133,319 train, 34,286 validation,
 and 27,864 test epochs.
@@ -54,7 +54,9 @@ REM F1 was 0.0083 lower. All runs used the same seed and test split.
 ## CPU thread scaling
 
 Speedup is relative to the full-dataset one-thread CPU run
-(576.77 seconds); efficiency is speedup divided by thread count.
+(576.77 seconds, or 57.68 seconds per epoch); efficiency is speedup divided
+by thread count. This is Gabriel's experiment-specific reference, not the
+shared `baseline_1cpu` row in `results/results.csv`.
 
 | CPU threads | Training time (s) | Throughput (samples/s) | Speedup | Efficiency | Test accuracy | Macro F1 |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -71,12 +73,12 @@ The RTX PRO 6000 Blackwell FP32 runs averaged 36,758.9 samples/s, about 5.19
 times the 16-thread CPU throughput.
 
 The refreshed performance plots are
-[`CPU throughput`](./plots/cpu_thread_scaling_throughput.svg),
-[`CPU speedup`](./plots/cpu_thread_scaling_speedup.svg),
-[`CPU efficiency`](./plots/cpu_thread_scaling_efficiency.svg),
-[`CPU/GPU throughput`](./plots/cpu_gpu_throughput.svg), and
-[`accuracy and macro F1`](./plots/accuracy_macro_f1.svg). Their input table is
-[`gabriel_scaling_results.csv`](../results/gabriel_scaling_results.csv).
+[`CPU throughput`](../plots/cpu_thread_scaling_throughput.svg),
+[`CPU speedup`](../plots/cpu_thread_scaling_speedup.svg),
+[`CPU efficiency`](../plots/cpu_thread_scaling_efficiency.svg),
+[`CPU/GPU throughput`](../plots/cpu_gpu_throughput.svg), and
+[`accuracy and macro F1`](../plots/accuracy_macro_f1.svg). Their input table is
+[`gabriel_scaling_results.csv`](../../results/gabriel_scaling_results.csv).
 
 ## Host-to-device transfer measurement
 

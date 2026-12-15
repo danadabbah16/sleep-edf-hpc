@@ -34,7 +34,8 @@ the full training run.
 
 All rows use Dataset A, the same seed-42 split, 10 epochs, global batch 64, and
 one CPU thread per rank. Speedup uses the five-run, one-worker median of
-495.24 seconds. Accuracy and macro F1 are test metrics.
+495.24 seconds (49.52 seconds per epoch). Accuracy and macro F1 are test
+metrics.
 
 | Nodes | Workers | Train time, median (range), n (s) | Speedup | Efficiency | Throughput (samples/s) | Test accuracy | Test macro F1 | Communication estimate |
 |---:|---:|---:|---:|---:|---:|---:|---:|---|
@@ -82,9 +83,9 @@ observed maximum.
 
 Three repeats at each of two and four workers would be six two-node jobs. At
 30 minutes each, reserve up to 6 node-hours (12 CPU-core-hours using the
-tested four allocated CPU slots per job). Based on the measured median
-training time, expected use is approximately 1.4 node-hours (2.8 CPU-core-
-hours), excluding queue wait and data staging.
+tested four allocated CPU slots per job). Using the separate measured medians
+for the two-worker and four-worker configurations, expected use is about 1.22
+node-hours and 2.44 CPU-core-hours, excluding queue wait and data staging.
 
 Do not extrapolate beyond two nodes yet. Before a larger request, repeat the
 scaling runs to understand timing variability, measure data-loading and
@@ -92,11 +93,26 @@ communication costs, and confirm the target workload, node memory, CPU/GPU
 type, interconnect, and allocation limits. The present estimate is for this
 dataset and epoch count only.
 
-For GPU validation, request a separate LUMI-G follow-up with two GPU-enabled
-nodes and one DDP rank per node, using the minimum GPU allocation unit that
-allows a two-rank NCCL test. Request EuroHPC helpdesk support for Slurm launch
-configuration, placement, module compatibility, interconnect setup, and NCCL
-communication diagnostics.
+A EuroHPC pilot is useful for testing the workload on a different multi-node
+system and interconnect, and for obtaining a supported two-GPU allocation for
+the NCCL experiment that SciTech QoS prevented. It can establish whether these
+results are reproducible beyond the two-node teaching-cluster setup and whether
+the approach remains useful for a larger dataset. The current measurements do
+not predict a speedup on LUMI and do not justify a production-scale request.
+
+For GPU validation, request two LUMI-G GPU nodes with one GPU and one DDP rank
+per node, using the minimum allocation unit that permits a two-rank NCCL test.
+Allow one 30-minute smoke test and three 30-minute full-run repeats, up to 4
+aggregate GPU-node-hours (two nodes × 0.5 hours × four jobs). This is separate
+from the CPU estimate above; confirm LUMI's chargeable allocation unit before
+requesting it.
+
+Request EuroHPC helpdesk support for Slurm launch configuration, placement,
+interconnect setup, NCCL diagnostics, and compatible software modules. Use
+PyTorch DDP with Gloo on LUMI-C and CUDA-compatible PyTorch/NCCL on LUMI-G.
+Base CPU dependencies on `env/requirements-cpu.txt`, record the exact LUMI
+module or container versions after confirming availability, and stage the
+processed Dataset A with its seed-42 split.
 
 ## Reproduction and deliverable locations
 

@@ -2,7 +2,7 @@
 
 Author: Jinin (EEG & Neurophysiology Lead).
 
-This note checks whether Dana's data pipeline (`scripts/download_data.sh`, `src/data/`, `docs/DATA.md`, group commit `1c3559f`) turns the raw sleep recordings into correct training data. The checks are in [`src/eeg_review.py`](../src/eeg_review.py). They ran as Slurm job 36130 (commit `4519cf3`), and their results are in `results/jinin/review/`. The terms are explained in the next section.
+This note checks whether Dana's data pipeline (`scripts/download_data.sh`, `src/data/`, `docs/DATA.md`, group commit `1c3559f`) turns the raw sleep recordings into correct training data. The checks are in [`src/eeg_review.py`](../../src/eeg_review.py). They ran as Slurm job 36130 (commit `4519cf3`), and their results are in `results/jinin/review/`. The terms are explained in the next section.
 
 ## Summary
 

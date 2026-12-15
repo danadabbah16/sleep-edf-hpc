@@ -191,7 +191,8 @@ python scripts/plot_ddp.py --input results/ddp_gpu.csv --output results/plots/gp
 
 All full runs used Dataset A, the same seed-42 split, 10 epochs, global batch
 64, and one CPU thread per rank. Speedup and efficiency use the five-run
-single-worker CPU median (495.24 s) as the reference. Because run times varied
+single-worker CPU median (495.24 s total, or 49.52 s per epoch) as the
+reference. Because run times varied
 substantially, the table reports medians and observed min–max ranges, not just
 best-case values. Accuracy and macro F1 were stable across repeats at each
 worker count.
@@ -255,6 +256,13 @@ data memory and communication latency, especially for CPU Gloo. A larger
 allocation should be justified by observed efficiency rather than extrapolated
 from the ideal speedup line.
 
+A EuroHPC pilot is useful for testing the workload on a different multi-node
+system and interconnect, and for obtaining a supported two-GPU allocation for
+the NCCL experiment that SciTech QoS prevented. It can establish whether these
+results are reproducible beyond the two-node teaching-cluster setup and whether
+the approach remains useful for a larger dataset. The current measurements do
+not predict a speedup on LUMI and do not justify a production-scale request.
+
 Use the measured scaling results to bound a pilot allocation:
 
 ```text
@@ -276,9 +284,9 @@ Slurm elapsed time was about 12.2 minutes. A 30-minute wall-time limit per
 run therefore gives more than twice the observed maximum. Three repeats each
 at two and four workers would reserve at most 6 node-hours (six 30-minute
 two-node jobs), or 12 CPU-core-hours based on the four allocated CPU slots per
-job in the tested template. Based on observed elapsed times, expected use is
-roughly 1.4 node-hours and 2.8 CPU-core-hours, excluding queue wait and data
-staging.
+job in the tested template. Using the separate measured medians for the
+two-worker and four-worker configurations, expected use is about 1.22
+node-hours and 2.44 CPU-core-hours, excluding queue wait and data staging.
 
 This is a pilot estimate for the measured dataset and epoch count, not a
 production request for a larger dataset. The 2-node/two-worker median is
@@ -286,15 +294,24 @@ promising, but its range is wide; four-worker efficiency is only about 30%.
 Do not extrapolate to more nodes yet. First investigate timing variability,
 data loading, and communication costs, and confirm the target dataset size,
 LUMI-C node memory, CPU model, and interconnect. For NCCL validation, propose
-a follow-up of two LUMI-G GPU nodes with one DDP rank per node, subject to the
-system's GPU allocation unit and queue policy. If a GPU allocation unit maps
-to more than one process, request only the minimum unit needed for the initial
-two-rank test.
+a follow-up on two LUMI-G GPU nodes with one GPU and one DDP rank per node,
+subject to the system's GPU allocation unit and queue policy. If a GPU
+allocation unit maps to more than one GPU, request only the minimum unit
+needed for the initial two-rank test.
 
 Request project support from the EuroHPC helpdesk for Slurm launch, CPU/GPU
 placement, the interconnect, module compatibility, and NCCL diagnostics. The
 pilot also needs access to the project dataset and a suitable software
 environment so that repeated runs use the same split and package versions.
+Use PyTorch DDP with Gloo on LUMI-C and a CUDA-compatible PyTorch/NCCL
+environment on LUMI-G. Base CPU dependencies on `env/requirements-cpu.txt`;
+confirm and record the exact supported LUMI module or container versions
+before the run, and stage the processed Dataset A and seed-42 split.
+
+The optional GPU pilot is separate from the CPU estimate above: allow one
+two-node, 30-minute smoke test and three 30-minute full-run repeats. This is
+up to 4 aggregate GPU-node-hours (two nodes × 0.5 hours × four jobs); confirm
+the actual chargeable allocation unit with LUMI support before requesting it.
 
 ### Staged scale-up
 

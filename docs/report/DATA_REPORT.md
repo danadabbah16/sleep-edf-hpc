@@ -2,7 +2,7 @@
 
 Owner: Dana (Data Lead). Code: `scripts/download_data.sh`, `src/data/preprocess.py`,
 `src/data/make_splits.py`, `src/data/dataset.py`. Commands to rebuild the dataset are in
-[`DATA.md`](./DATA.md).
+[`DATA.md`](../DATA.md).
 
 ## Problem and motivation
 
@@ -141,7 +141,7 @@ Two properties of this result matter for the rest of the report.
 ## Reproducibility and limitations
 
 The download is checksummed, the split uses a fixed seed, and the three commands that
-rebuild the dataset are documented in [`DATA.md`](./DATA.md). The run above used
+rebuild the dataset are documented in [`DATA.md`](../DATA.md). The run above used
 Python 3.11, mne 1.13.2, numpy 2.4.6 and torch 2.15.0. An independent review of the
 pipeline ([`eeg_review.md`](./eeg_review.md)) confirmed that the labels are aligned
 with the signal in all 153 recordings and that no subject appears in more than one

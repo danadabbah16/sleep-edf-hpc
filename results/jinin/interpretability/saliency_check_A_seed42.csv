@@ -1,0 +1,6 @@
+stage,recording,epoch,spearman_vs_random_model
+W,SC4211,137,0.0612
+N1,SC4511,716,0.0716
+N2,SC4372,795,0.0709
+N3,SC4252,684,0.0656
+REM,SC4281,442,0.108

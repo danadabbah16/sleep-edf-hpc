@@ -1,0 +1,73 @@
+% Results subsection: input configurations and neuro-validation
+% needs \usepackage{booktabs,graphicx} and the entries in references_neuro_validation.bib
+% figure paths are relative to the repository root
+
+\subsection{Input configurations and neuro-validation}
+\label{sec:results-neuro}
+
+We trained the same CNN on five input configurations with three seeds each (Table~\ref{tab:inputcfg}) and evaluated all of them on the same 27,768 test epochs from 24 nights of 12 held-out subjects.
+We report Cohen's $\kappa$ because it corrects for chance agreement, which matters when wake and N2 make up 65\% of the test epochs.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Test results per input configuration, as mean over seeds 42 to 44 ($\kappa$ as mean $\pm$ SD).
+  Fpz = EEG Fpz-Cz, Pz = EEG Pz-Oz, EOG = horizontal EOG.
+  Ctx: 30\,s epochs per input window.
+  Time: training time per epoch on one CPU core.
+  Mem: peak resident memory.
+  The SD over seeds is at most 0.025 for every F1 value and 5.9\,s for time.
+  Bold marks the best value in each column.}
+  \label{tab:inputcfg}
+  \begin{tabular}{llcccccc rr}
+    \toprule
+    & Channels & Ctx & $\kappa$ & MF1 & F1 N1 & F1 REM & F1 N3 & Time (s) & Mem (GiB) \\
+    \midrule
+    A & Fpz          & 1 & $0.631 \pm 0.013$ & 0.677 & 0.410 & 0.651 & 0.700 & \textbf{50} & \textbf{3.3} \\
+    B & Fpz, Pz      & 1 & $0.669 \pm 0.010$ & 0.711 & 0.444 & 0.703 & \textbf{0.735} & 52 & 5.9 \\
+    C & Fpz, Pz, EOG & 1 & $0.670 \pm 0.006$ & 0.714 & 0.458 & 0.723 & 0.727 & 58 & 7.6 \\
+    D & Fpz          & 3 & $0.649 \pm 0.015$ & 0.696 & 0.451 & 0.741 & 0.670 & 147 & 4.4 \\
+    E & Fpz, Pz, EOG & 3 & $\mathbf{0.674 \pm 0.008}$ & \textbf{0.723} & \textbf{0.483} & \textbf{0.776} & 0.704 & 172 & 10.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Configuration E agreed best with the expert labels ($\kappa = 0.67$, 74.9\% accuracy), below the $\kappa = 0.76$ reported between human scorers under the AASM rules~\cite{dankerhopfe2009}.
+Adding Pz-Oz to Fpz-Cz gave the largest gain ($+0.038$ from A to B, several times the seed SD), whereas adding EOG (B to C) or three-epoch context (C to E) changed $\kappa$ by less than one SD.
+Subjects varied more than configurations: per-subject $\kappa$ in E ranged from 0.43 to 0.81.
+N1 was the hardest stage (F1 0.41 to 0.48), as it is for human scorers, who agree on 63.0\% of N1 epochs~\cite{rosenberg2013}.
+In E the model found 66\% of expert N1 epochs, but only 38\% of its N1 predictions were correct, mostly wake and N2 epochs labelled N1 (Fig.~\ref{fig:neuro}a), which is consistent with class weights that favour recall of rare stages.
+Context left $\kappa$ unchanged but shifted errors between stages: from C to E, F1 rose by 0.053 for REM and 0.025 for N1 and fell by 0.022 for N3.
+Human scorers likewise use neighbouring epochs for REM and N1, while N3 is defined within a single epoch.
+
+Band occlusion (seed 42) removed one frequency band from every channel with a zero-phase band-stop filter (Fig.~\ref{fig:neuro}b).
+Removing delta (0.5 to 4\,Hz) collapsed N2 and N3 in models A, C and E (F1 drops of 0.68 to 0.73) and REM (0.50 to 0.76), while wake lost 0.21 to 0.27, consistent with slow waves defining N3 and K-complexes marking N2.
+Removing theta (4 to 8\,Hz) cost REM 0.34 in the single-channel model A but only 0.05 in C and E, which suggests that the model uses theta to recognise REM when it sees only Fpz-Cz and eye movements once EOG is available.
+Removing the spindle band (sigma, 12 to 16\,Hz) hit N2 hardest (0.06 to 0.11).
+Gradient saliency maps were nearly uncorrelated with those of randomly initialised copies (Spearman $\rho \le 0.11$), so they reflect the learned weights~\cite{adebayo2018}; in E the strongest REM saliency fell on eye movements in the EOG, including those in the neighbouring epoch.
+
+Extra channels added 3\% (B) and 15\% (C) to training time, since only the first convolution operates on channels, whereas context multiplied it by 2.9 to 3.0 and raised peak memory to 10.9\,GiB in E.
+B or C therefore gives most of the gain for the least compute, and E is worth its cost mainly when REM detection matters.
+
+These results rest on one dataset of healthy subjects, a small CNN and three seeds that share the same test subjects, so the seed SD does not capture variation between people.
+Occlusion used one seed, and band-stopped inputs differ from the training data, so part of each drop may reflect that mismatch.
+Hidden gaps from removed movement epochs affect at most 0.13\% of context windows.
+Two untested design effects may explain remaining errors: per-night z-scoring removes the absolute 75\,\textmu V slow-wave criterion, which could explain why 15\% of N2 epochs in E were scored N3, and global average pooling over 90\,s cannot separate the centre epoch from its neighbours, which could explain the lower N3 F1 with context.
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{results/jinin/eval/confusion_E.png}\\
+    \small (a)
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{results/jinin/interpretability/band_occlusion_E_seed42.png}\\
+    \small (b)
+  \end{minipage}
+  \caption{Configuration E on the test set.
+  (a) Confusion matrix normalised by expert stage, with counts summed over three seeds.
+  (b) Drop in per-stage F1 when one frequency band is removed from every channel (seed 42).}
+  \label{fig:neuro}
+\end{figure}

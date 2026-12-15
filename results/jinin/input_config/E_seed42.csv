@@ -1,0 +1,2 @@
+run,date,device,nodes,workers,threads,batch_size,lr,epochs,seed,data_load_s,train_time_s,time_per_epoch_s,throughput_samples_s,val_accuracy,val_macro_f1,test_accuracy,test_macro_f1,test_f1_W,test_f1_N1,test_f1_N2,test_f1_N3,test_f1_REM,test_kappa,channels,context,input_shape,peak_memory_mb,slurm_job
+E_seed42,2026-12-14T00:31:35,cpu,1,1,1,64,0.001,10,42,26.22,1784.68,178.47,744.7,0.7904,0.7562,0.743,0.7133,0.9228,0.4755,0.7289,0.6836,0.7556,0.6652,Fpz-Cz+Pz-Oz+EOG,3,3x9000,11207.4,45495

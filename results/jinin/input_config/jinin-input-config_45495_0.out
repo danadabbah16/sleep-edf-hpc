@@ -1,0 +1,19 @@
+Job 45496 task 0 on fortran with 1 CPU(s)
+Commit: a7bbd8b925b80c7df9d373cbdc1ce8275d07f3a9
+Command: python -m src.train_input_config --channels Fpz-Cz --context 1 --seed 42 --threads 1 --run-name A_seed42
+PyTorch 2.15.0+cu132, NumPy 2.4.6
+scikit-learn 1.9.1, threads 1
+Channels ['EEG Fpz-Cz'], context 1, seed 42
+Loaded 132899 train, 34190 val and 27768 test windows of shape (1, 3000) in 35.0 s
+Epoch 1 loss 0.797 val acc 0.741 val macro F1 0.681 in 55.0 s (2415 samples/s)
+Epoch 2 loss 0.720 val acc 0.759 val macro F1 0.710 in 52.4 s (2537 samples/s)
+Epoch 3 loss 0.700 val acc 0.754 val macro F1 0.698 in 52.9 s (2511 samples/s)
+Epoch 4 loss 0.688 val acc 0.739 val macro F1 0.679 in 52.1 s (2551 samples/s)
+Epoch 5 loss 0.677 val acc 0.750 val macro F1 0.708 in 52.2 s (2544 samples/s)
+Epoch 6 loss 0.667 val acc 0.750 val macro F1 0.693 in 52.3 s (2543 samples/s)
+Epoch 7 loss 0.666 val acc 0.752 val macro F1 0.705 in 51.8 s (2567 samples/s)
+Epoch 8 loss 0.658 val acc 0.759 val macro F1 0.705 in 52.0 s (2554 samples/s)
+Epoch 9 loss 0.656 val acc 0.747 val macro F1 0.694 in 52.6 s (2525 samples/s)
+Epoch 10 loss 0.649 val acc 0.727 val macro F1 0.679 in 51.3 s (2591 samples/s)
+Test acc 0.704 macro F1 0.666 kappa 0.617
+Saved results/jinin/input_config/A_seed42.csv, results/jinin/input_config/predictions_A_seed42.npz and results/model_jinin_A_seed42.pt

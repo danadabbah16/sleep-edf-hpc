@@ -1,0 +1,20 @@
+Job 45644 on fortran with 1 CPU(s)
+Commit: 47ade42e68aea08a19f0cc671a9e673398eb2c8d
+Found 15 runs: ['A_seed42', 'A_seed43', 'A_seed44', 'B_seed42', 'B_seed43', 'B_seed44', 'C_seed42', 'C_seed43', 'C_seed44', 'D_seed42', 'D_seed43', 'D_seed44', 'E_seed42', 'E_seed43', 'E_seed44']
+Wrote results/jinin/eval/summary.csv
+Wrote results/jinin/eval/tradeoff.png
+Wrote results/jinin/eval/per_subject.csv
+Wrote results/jinin/eval/per_subject_kappa.png
+Wrote results/jinin/eval/confusion_A.csv
+Wrote results/jinin/eval/confusion_A.png
+Wrote results/jinin/eval/confusion_B.csv
+Wrote results/jinin/eval/confusion_B.png
+Wrote results/jinin/eval/confusion_C.csv
+Wrote results/jinin/eval/confusion_C.png
+Wrote results/jinin/eval/confusion_D.csv
+Wrote results/jinin/eval/confusion_D.png
+Wrote results/jinin/eval/confusion_E.csv
+Wrote results/jinin/eval/confusion_E.png
+Hypnograms from E_seed42, the best config by mean kappa
+Wrote results/jinin/eval/hypnogram_median_SC4602.png
+Wrote results/jinin/eval/hypnogram_worst_SC4612.png

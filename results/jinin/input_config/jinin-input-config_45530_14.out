@@ -1,0 +1,19 @@
+Job 45530 task 14 on fortran with 1 CPU(s)
+Commit: a7bbd8b925b80c7df9d373cbdc1ce8275d07f3a9
+Command: python -m src.train_input_config --channels Fpz-Cz Pz-Oz EOG --context 3 --seed 44 --threads 1 --run-name E_seed44
+PyTorch 2.15.0+cu132, NumPy 2.4.6
+scikit-learn 1.9.1, threads 1
+Channels ['EEG Fpz-Cz', 'EEG Pz-Oz', 'EOG horizontal'], context 3, seed 44
+Loaded 132899 train, 34190 val and 27768 test windows of shape (3, 9000) in 26.5 s
+Epoch 1 loss 0.645 val acc 0.747 val macro F1 0.711 in 170.1 s (781 samples/s)
+Epoch 2 loss 0.558 val acc 0.787 val macro F1 0.751 in 174.4 s (762 samples/s)
+Epoch 3 loss 0.536 val acc 0.761 val macro F1 0.732 in 168.8 s (787 samples/s)
+Epoch 4 loss 0.524 val acc 0.788 val macro F1 0.754 in 168.5 s (789 samples/s)
+Epoch 5 loss 0.518 val acc 0.775 val macro F1 0.736 in 166.2 s (800 samples/s)
+Epoch 6 loss 0.509 val acc 0.784 val macro F1 0.747 in 165.2 s (805 samples/s)
+Epoch 7 loss 0.501 val acc 0.783 val macro F1 0.745 in 164.1 s (810 samples/s)
+Epoch 8 loss 0.498 val acc 0.786 val macro F1 0.756 in 164.5 s (808 samples/s)
+Epoch 9 loss 0.494 val acc 0.772 val macro F1 0.740 in 161.4 s (823 samples/s)
+Epoch 10 loss 0.488 val acc 0.785 val macro F1 0.751 in 164.3 s (809 samples/s)
+Test acc 0.753 macro F1 0.730 kappa 0.681
+Saved results/jinin/input_config/E_seed44.csv, results/jinin/input_config/predictions_E_seed44.npz and results/model_jinin_E_seed44.pt

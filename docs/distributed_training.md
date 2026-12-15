@@ -264,8 +264,11 @@ estimated_nodes = ceil(target_workers / usable_workers_per_node)
 
 ### Recommended pilot request
 
-For the same 10-epoch Dataset A workload, a conservative repeatability pilot
-is two nodes, four CPU ranks (one thread/rank), and 16 GB per node. The
+Target the CPU partition of **LUMI-C** for the repeatability pilot. LUMI-C is
+the justified first choice because this workload has been validated with CPU
+Gloo and does not yet have a demonstrated GPU/NCCL benefit. This
+recommendation is for the same 10-epoch Dataset A workload: two nodes, four
+CPU ranks (one thread/rank), and 16 GB allocated per node. The
 two-node four-worker median training time was 414 s and the slowest observed
 Slurm elapsed time was about 12.2 minutes. A 30-minute wall-time limit per
 run therefore gives more than twice the observed maximum. Three repeats each
@@ -280,7 +283,16 @@ production request for a larger dataset. The 2-node/two-worker median is
 promising, but its range is wide; four-worker efficiency is only about 30%.
 Do not extrapolate to more nodes yet. First investigate timing variability,
 data loading, and communication costs, and confirm the target dataset size,
-EuroHPC node memory, CPU/GPU model, and interconnect.
+LUMI-C node memory, CPU model, and interconnect. For NCCL validation, propose
+a follow-up of two LUMI-G GPU nodes with one DDP rank per node, subject to the
+system's GPU allocation unit and queue policy. If a GPU allocation unit maps
+to more than one process, request only the minimum unit needed for the initial
+two-rank test.
+
+Request project support from the EuroHPC helpdesk for Slurm launch, CPU/GPU
+placement, the interconnect, module compatibility, and NCCL diagnostics. The
+pilot also needs access to the project dataset and a suitable software
+environment so that repeated runs use the same split and package versions.
 
 ### Staged scale-up
 
